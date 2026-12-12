@@ -1,0 +1,248 @@
+{% extends "base/admin-side_base.html" %}
+
+{# Quote Dashboard (admin-quotes.html): extends the admin-side base template (base/admin-side_base.html), which supplies the shared head,
+   Bootstrap links, main container, sidebar menu, signed-in owner box, cream content panel, and Bootstrap script;
+   this file only fills in the page's own blocks (tab title, active sidebar link, and page content) #}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title #}
+{% block page_title %}Quote Dashboard | Lukelli Staff{% endblock %}
+
+{# Sidebar Section: the whole sidebar comes from the base template; this block fills in the Quotes link's block
+   with "active" to highlight it #}
+{% block quotes_active %}active{% endblock %}
+
+{# Main content (placed inside the base template's cream panel): Specific Page Content for this page #}
+{% block page_content %}
+    <!-- Page heading: the same layout as every staff dashboard (title and short description on the left, today's date
+         on the right; 8 + 4 = 12 on medium screens and up, stacked on phones) -->
+    <div class="row align-items-end mb-4">
+        <div class="col-md-8">
+            <p class="eyebrow">Quotes</p>
+            <h1>Quote Dashboard</h1>
+            <p class="text-muted-lukelli mb-0">Custom accent wall quote requests and their status.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <!-- Today's date (strftime writes it out, e.g., Thursday, Dec 03, 2026) -->
+            <p class="text-muted-lukelli mb-0">{{ today.strftime('%A, %b %d, %Y') }}</p>
+        </div>
+    </div>
+
+    <!-- Notifications box: one box at the top instead of a list of alerts, the same box as Merchandise Orders
+         (adminQuotes in app.py works out every number here). A notification stays unresolved until the owner addresses it.
+         The pill and the box color show how urgent it is: red "3 new", yellow "3 unresolved", green "All caught up".
+         View Notifications reloads the page with ?notifications=open, which shows the full list and marks them as seen -->
+    <section class="card notification-box notification-{{ notification_state }} mb-4"
+             aria-labelledby="notifications-heading">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2 id="notifications-heading" class="h5 mb-1">Notifications
+                    {% if notification_state == 'new' %}
+                        <span class="notification-count notification-count-new ms-2">{{ new_count }} new</span>
+                    {% elif notification_state == 'unresolved' %}
+                        <span class="notification-count notification-count-unresolved ms-2">{{ unresolved_count }} unresolved</span>
+                    {% else %}
+                        <span class="notification-count notification-count-clear ms-2">All caught up</span>
+                    {% endif %}
+                </h2>
+                <!-- One short line under the heading explaining what the count means -->
+                <p class="small text-muted-lukelli mb-0">
+                    {% if notification_state == 'new' %}
+                        {{ unresolved_count }} unresolved in total. Open the list to see what came in.
+                    {% elif notification_state == 'unresolved' %}
+                        Each one stays here until its quote is opened.
+                    {% else %}
+                        No new requests, decisions, or deposits need your attention.
+                    {% endif %}
+                </p>
+            </div>
+            <!-- Show / hide the list (both are plain links, so no JavaScript is needed) -->
+            {% if show_notifications %}
+                <a href="{{ url_for('adminQuotes') }}" class="btn btn-outline-primary">Hide Notifications</a>
+            {% elif unresolved_count > 0 %}
+                <a href="{{ url_for('adminQuotes', notifications='open') }}" class="btn btn-primary">View
+                    Notifications</a>
+            {% endif %}
+        </div>
+        <!-- The full list, only after View Notifications is clicked: every unresolved notification, newest first, with its
+             quote link, customer, amount, and timestamp; green left border for confirmed deposits (.alert-confirmed in style.css) -->
+        {% if show_notifications %}
+            <div class="notification-list px-3 pb-3">
+                {% for each_note in notifications %}
+                    <div class="alert alert-lukelli {{ 'alert-confirmed' if each_note['confirmed'] else '' }} mb-2">
+                        <!-- New tag: this one came in since the last time the box was opened -->
+                        {% if each_note['is_new'] %}
+                            <span class="notification-count notification-count-new me-1">New</span>{% endif %}
+                        <strong>{{ each_note['title'] }}</strong> &middot; <a
+                            href="{{ url_for('adminQuote', quote_request_id=each_note['quote_id']) }}">Q-{{ each_note['quote_id'] }}</a>
+                        &middot; {{ each_note['customer'] }}
+                        &middot; {{ "${:,.2f}".format(each_note['amount']) }} {{ each_note['label'] }}
+                        <!-- Timestamp (strftime turns the date into text like "Oct 27, 2026, 09:15 AM") -->
+                        <small class="text-muted-lukelli d-block d-sm-inline">&middot; {{ each_note['time'].strftime('%b %d, %Y, %I:%M %p') }}</small>
+                    </div>
+                {% else %}
+                    <p class="text-muted-lukelli mb-0">No unresolved notifications.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Quotes at a glance: the same three-card row as Merchandise Orders, so both dashboards look alike
+         (each card: gold label, big number, and a short gray line explaining it). open_count, deposits_collected,
+         and status_counts are worked out by the adminQuotes route in app.py.
+         Layout: on wide screens the two figure cards take 3 columns each and the status card takes the other 6 (3 + 3 + 6 = 12);
+         on medium screens the figure cards sit side by side and the status card goes underneath; phones stack all three -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Open Requests</p>
+                <p class="summary-figure">{{ open_count }}</p>
+                <p class="text-muted-lukelli mb-0">Waiting on you or the customer</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Deposits Collected</p>
+                <p class="summary-figure">{{ "${:,.2f}".format(deposits_collected) }}</p>
+                <p class="text-muted-lukelli mb-0">Approved deposit payments</p>
+            </div>
+        </div>
+        <!-- Status links: each one is a status label with its count; clicking one reloads the page with ?status=...,
+             which the adminQuotes route reads with request.args.get to show only those quotes in the report below.
+             The applied status gets .status-link-active (a dark outline in style.css) so the owner can see which one is on -->
+        <div class="col-xl-6">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Quotes by Status</p>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <a href="{{ url_for('adminQuotes') }}"
+                       class="status-label status-link status-all {{ 'status-link-active' if not status_filter else '' }}">All
+                        &middot; {{ quotes|length }}</a>
+                    {% for each_status, each_class in quote_status_classes.items() %}
+                        <a href="{{ url_for('adminQuotes', status=each_status) }}"
+                           class="status-label status-link {{ each_class }} {{ 'status-link-active' if each_status == status_filter else '' }}">{{ each_status }}
+                            &middot; {{ status_counts[each_status] }}</a>
+                    {% endfor %}
+                </div>
+                <p class="text-muted-lukelli mb-0 mt-auto">Select a status to filter the report below</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Status Report (from the QuoteRequest, CustomerRecord, and QuoteDeposit tables) -->
+    <div id="quote-report" class="card mb-4">
+        <!-- Report heading with the report-wide buttons on the right (Export CSV and Print act on the whole table,
+             so they sit with the title instead of with the filter buttons, the same as Merchandise Orders) -->
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h5 mb-0">Quote Status Report</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <!-- form="quote-filters" lets this button send the filter form below even though it sits outside it;
+                     export=csv tells the adminQuotes route to download the filtered table as a CSV file -->
+                <button type="submit" form="quote-filters" name="export" value="csv" class="btn btn-outline-primary">
+                    Export CSV
+                </button>
+                <!-- onclick="window.print()" opens the browser's print window, the same as Print Receipt on the confirmation pages -->
+                <button type="button" class="btn btn-outline-primary" onclick="window.print()">Print</button>
+            </div>
+        </div>
+
+        <!-- Search and filters: on wide screens everything fits on one row (Search 3 + Status 2 + Date 3 + buttons 4 = 12 columns);
+             on medium screens it's two rows of two, and phones stack them. method="get" puts the choices in the web address,
+             where the adminQuotes route reads them with request.args.get; each field keeps the choice that was applied -->
+        <form action="{{ url_for('adminQuotes') }}" method="get" id="quote-filters" class="row g-3 align-items-end p-3">
+            <div class="col-md-6 col-xl-3">
+                <label for="search-filter" class="form-label">Search</label>
+                <input type="search" id="search-filter" name="q" maxlength="60"
+                       class="form-control" placeholder="Quote # or customer" value="{{ search }}">
+            </div>
+            <!-- Status filter: one option for each status in quote_status_classes; "selected" marks the status that was applied -->
+            <div class="col-md-6 col-xl-2">
+                <label for="status-filter" class="form-label">Status</label>
+                <select id="status-filter" name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    {% for each_status in quote_status_classes %}
+                        <option value="{{ each_status }}"
+                                {% if each_status == status_filter %}selected{% endif %}>{{ each_status }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Date filter: one option for each month that has quotes (months from the adminQuotes route) -->
+            <div class="col-md-6 col-xl-3">
+                <label for="date-filter" class="form-label">Date</label>
+                <select id="date-filter" name="period" class="form-select">
+                    <option value="">All dates</option>
+                    {% for each_month in months %}
+                        <option value="{{ each_month['value'] }}"
+                                {% if each_month['value'] == period %}selected{% endif %}>{{ each_month['label'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Apply Filters (main action, filled button) and Clear Filters (opens the dashboard with no filters), side by side
+                 and the same width (flex-fill); text-nowrap keeps each label on one line -->
+            <div class="col-md-6 col-xl-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill text-nowrap">Apply Filters</button>
+                <a href="{{ url_for('adminQuotes') }}" class="btn btn-outline-primary flex-fill text-nowrap">Clear
+                    Filters</a>
+            </div>
+        </form>
+
+        <!-- Number of quotes in the table out of every quote (|length counts the quotes in a list, same as "Total Number of
+             Students" in the Module 9 student_view_all.html) -->
+        <p class="px-3 text-muted-lukelli">Showing {{ report_quotes|length }} of {{ quotes|length }} quotes (newest
+            first).
+            Select a quote number to view its details.</p>
+
+        <!-- Quote list (table-responsive lets the table scroll sideways on phones instead of squeezing) -->
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Quote</th>
+                    <th>Requested</th>
+                    <th>Customer</th>
+                    <th class="text-end">Preliminary Estimate</th>
+                    <th class="text-end">Approved Amount</th>
+                    <th>Status</th>
+                    <th>Deposit</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- One row for each quote that matches the filters, newest first (report_quotes pairs each QuoteRequest row with its
+                     CustomerRecord row; with no filters applied, it holds every quote) -->
+                {% for each_quote, each_customer in report_quotes %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('adminQuote', quote_request_id=each_quote['quote_request_id']) }}">Q-{{ each_quote['quote_request_id'] }}</a>
+                        </td>
+                        <!-- strftime writes the date out, e.g., Oct 18, 2026 -->
+                        <td>{{ each_quote['quote_request_date'].strftime('%b %d, %Y') }}</td>
+                        <td>{{ each_customer['customer_f_name'] }} {{ each_customer['customer_l_name'] }}</td>
+                        <td class="text-end">{{ "${:,.2f}".format(each_quote['quote_automated_estimate']) }}</td>
+                        <!-- Approved amount stays empty (shown as a dash) until the owner approves the quote -->
+                        {% if each_quote['quote_approved_amount'] %}
+                            <td class="text-end">{{ "${:,.2f}".format(each_quote['quote_approved_amount']) }}</td>
+                        {% else %}
+                            <td class="text-end">&mdash;</td>
+                        {% endif %}
+                        <td><span
+                                class="status-label {{ quote_status_classes[each_quote['quote_status']] }}">{{ each_quote['quote_status'] }}</span>
+                        </td>
+                        <!-- Deposit amount and status from the QuoteDeposit table, or None if the quote has no deposit yet -->
+                        {% if each_quote['quote_request_id'] in deposits_by_quote %}
+                            <td>{{ "${:,.2f}".format(deposits_by_quote[each_quote['quote_request_id']]['deposit_amount']) }}
+                                ({{ deposits_by_quote[each_quote['quote_request_id']]['deposit_status'] }})
+                            </td>
+                        {% else %}
+                            <td>None</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                <!-- Shown only when no quote matches the filters (colspan="7" stretches the message across all 7 columns) -->
+                {% if not report_quotes %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted-lukelli py-4">No quotes match these filters.</td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

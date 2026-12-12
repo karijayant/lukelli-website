@@ -1,0 +1,70 @@
+{% extends "base/admin-side_base.html" %}
+<!-- Analytics Dashboard: extends the admin-side base (shared head, sidebar, signed-in user box, and Bootstrap script);
+     every chart is built from the database by the analyticsDashboard route in app.py (same layout as the Module 13 analytics_dashboard.html) -->
+
+<!-- Tab title -->
+{% block page_title %}Analytics Dashboard | Lukelli Staff{% endblock %}
+
+<!-- Highlights the Analytics link in the sidebar -->
+{% block analytics_active %}active{% endblock %}
+
+{% block page_content %}
+    <!-- Page heading -->
+    <p class="eyebrow">Analytics</p>
+    <h1>Analytics Dashboard</h1>
+    <p class="text-muted-lukelli mb-4">How Lukelli's inventory, quotes, and sales are doing.</p>
+
+    <!-- Charts are grouped by business process, one row each, and every chart in a row uses that process's color
+         (MERCHANDISE_COLOR and QUOTE_COLOR in app.py); the small square next to each heading shows that color.
+         Each empty div below is filled in with its chart by Plotly.newPlot at the bottom of the page
+         (two charts per row on large screens, stacked on smaller screens) -->
+
+    <!-- Merchandise Store (walnut) -->
+    <h2 class="h5 mb-1"><span class="chart-key chart-key-merchandise" aria-hidden="true"></span>Merchandise Store</h2>
+    <p class="text-muted-lukelli small mb-3">Stock on hand and monthly sales from approved payments.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <div id="stock_graph"></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <div id="sales_by_month_graph"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accent Wall Quotes (slate blue) -->
+    <h2 class="h5 mb-1"><span class="chart-key chart-key-quotes" aria-hidden="true"></span>Accent Wall Quotes</h2>
+    <p class="text-muted-lukelli small mb-3">Where quotes stand and how many come in each month.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <div id="quote_status_graph"></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <div id="quotes_by_month_graph"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plotly JavaScript draws the charts (loaded the same way as the Module 13 base.html; version 2.30.0 matches the
+         plotly package in requirements.txt, since the old "plotly-latest" file stopped updating and squashes the charts) -->
+    <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+    <!-- Draw each chart: JSON.parse turns the chart sent by app.py back into a chart (|safe passes it through as is),
+         the same as the Module 13 analytics_dashboard.html; each chart's data and layout are passed to Plotly.newPlot
+         along with {displayModeBar: false}, which hides Plotly's zoom/download toolbar so it doesn't sit on top of the title -->
+    <script>
+        var stock_chart = JSON.parse('{{ stock_graph|safe }}');
+        Plotly.newPlot('stock_graph', stock_chart.data, stock_chart.layout, {displayModeBar: false});
+        var sales_by_month_chart = JSON.parse('{{ sales_by_month_graph|safe }}');
+        Plotly.newPlot('sales_by_month_graph', sales_by_month_chart.data, sales_by_month_chart.layout, {displayModeBar: false});
+        var quote_status_chart = JSON.parse('{{ quote_status_graph|safe }}');
+        Plotly.newPlot('quote_status_graph', quote_status_chart.data, quote_status_chart.layout, {displayModeBar: false});
+        var quotes_by_month_chart = JSON.parse('{{ quotes_by_month_graph|safe }}');
+        Plotly.newPlot('quotes_by_month_graph', quotes_by_month_chart.data, quotes_by_month_chart.layout, {displayModeBar: false});
+    </script>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Customer Order Checkout (checkout.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the checkout page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Cart link, hero heading and subtitle, and checkout content: order progress steps, password error message,
+     account, contact, and shipping forms, and order review) -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Checkout | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Cart link's block
+     with "active", a CSS class that style.css colors gold, because checkout is part of the cart process -->
+{% block cart_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Standard hero section: fills in the base template's heading and subtitle (the base supplies the banner and lead mb-0) -->
+<!-- page_head: the large title in the banner (goes inside the base's <h1>) -->
+{% block page_head %}Checkout{% endblock %}
+<!-- hero_subtitle: the smaller line under the title (goes inside the base's <p class="lead mb-0">) -->
+{% block hero_subtitle %}{% if pending_order %}Pay for your order with PayPal{% else %}Enter your contact and shipping
+    details to place your order{% endif %}{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Checkout page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- Order progress steps (the 3-step bar for buying from the store; three equal columns: 4 + 4 + 4 = 12;
+         Cart is done and Checkout is the current step, so both get the walnut line set in style.css under .quote-progress-active,
+         and Confirmation gets the tan line under .quote-progress-pending; pt-2 adds space below the line) -->
+    <div class="row text-center mb-4">
+        <div class="col-4">
+            <div class="quote-progress-active pt-2">1. Cart</div>
+        </div>
+        <div class="col-4">
+            <div class="quote-progress-active pt-2" aria-current="step">2. Checkout</div>
+        </div>
+        <div class="col-4">
+            <div class="quote-progress-pending pt-2">3. Confirmation</div>
+        </div>
+    </div>
+
+    {% if pending_order %}
+        <!-- The order has already been saved as Order Received. The PayPal button below uses its latest Pending payment,
+             so refreshing or retrying returns to this same order instead of creating another one. -->
+        <section class="card p-4 mb-4" aria-labelledby="savedOrderTitle">
+            <p class="eyebrow">Order M-{{ pending_order['merchandise_order_id'] }}</p>
+            <h2 class="h4" id="savedOrderTitle">Your order is saved</h2>
+            <p class="mb-0">Pay with PayPal below to finish your order.</p>
+        </section>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="card p-4">
+                    <h2 class="h5 mb-3">Items in this order</h2>
+                    <dl class="portal-details mb-0">
+                        {% for item in order_items %}
+                            <div class="row g-0">
+                                <dt class="col-sm-8">{{ item['name'] }} &times; {{ item['quantity'] }}</dt>
+                                <dd class="col-sm-4 text-sm-end mb-0">{{ "${:,.2f}".format(item['price'] * item['quantity']) }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            </div>
+            <div class="col-lg-5">
+                <section class="card p-4" aria-labelledby="paymentTitle">
+                    <h2 class="h5 mb-3" id="paymentTitle">Order total</h2>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Subtotal</span><span>{{ "${:,.2f}".format(subtotal) }}</span></div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Shipping</span><span>{{ "${:,.2f}".format(shipping) }}</span></div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Tax (6%)</span><span>{{ "${:,.2f}".format(tax) }}</span></div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Total due</span><span
+                            class="price">{{ "${:,.2f}".format(payment['payment_amount']) }}</span>
+                    </div>
+
+                    {% if paypal_client_id %}
+                        <div id="paypal-button-container"></div>
+                        <p id="paypal-message" class="form-text mt-3" role="status" aria-live="polite"></p>
+                        <!-- PayPal's browser library uses this public client ID to display the sandbox button. The private
+                             secret is read by Flask and never sent to the browser. -->
+                        <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency=USD&amp;intent=capture&amp;disable-funding=credit,card"></script>
+                        <script>
+                            paypal.Buttons({
+                                // Create the PayPal checkout with the total from the saved Pending payment, matching
+                                // the amount shown in the order summary. Flask checks PayPal's captured amount again.
+                                createOrder: function (data, actions) {
+                                    return actions.order.create({
+                                        purchase_units: [{
+                                            amount: {
+                                                value: "{{ '%.2f'|format(payment['payment_amount']) }}"
+                                            }
+                                        }]
+                                    });
+                                },
+                                // PayPal returns an order ID after approval. Send it to Flask's capture route, which
+                                // asks PayPal to collect the payment and updates the order only after confirmation.
+                                onApprove: function (data) {
+                                    return fetch("{{ url_for('capturePaypalOrder', payment_type='store', record_id=pending_order['merchandise_order_id']) }}", {
+                                        method: 'POST',
+                                        headers: {'Content-Type': 'application/json'},
+                                        body: JSON.stringify({orderID: data.orderID})
+                                    }).then(function (response) {
+                                        return response.json().then(function (result) {
+                                            if (result.redirect_url) {
+                                                window.location.href = result.redirect_url;
+                                                return;
+                                            }
+                                            document.getElementById('paypal-message').textContent = result.message;
+                                        });
+                                    });
+                                },
+                                // If the customer closes PayPal, notify Flask so it can mark this attempt Declined and
+                                // return to the existing saved order for a retry; the order itself remains in the database.
+                                onCancel: function () {
+                                    return fetch("{{ url_for('paypalPaymentResult', payment_type='store', record_id=pending_order['merchandise_order_id'], result='cancelled') }}", {
+                                        method: 'POST'
+                                    }).then(function (response) {
+                                        return response.json();
+                                    }).then(function (result) {
+                                        window.location.href = result.redirect_url;
+                                    });
+                                },
+                                // If PayPal's button reports an error, notify Flask to record a Declined attempt and
+                                // send the customer back to the saved order instead of creating another order.
+                                onError: function () {
+                                    return fetch("{{ url_for('paypalPaymentResult', payment_type='store', record_id=pending_order['merchandise_order_id'], result='failed') }}", {
+                                        method: 'POST'
+                                    }).then(function (response) {
+                                        return response.json();
+                                    }).then(function (result) {
+                                        window.location.href = result.redirect_url;
+                                    });
+                                }
+                            }).render('#paypal-button-container');
+                        </script>
+                    {% else %}
+                        <p class="alert alert-lukelli mb-0" role="alert">PayPal sandbox settings are missing. Please
+                            contact Lukelli before paying.</p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    {% else %}
+        <!-- Checkout form (sends everything to the checkout route in app.py with method="post", which keeps the password out of
+             the web address; the browser checks the required fields and formats before sending) -->
+        <form action="{{ url_for('checkout') }}" method="post" class="quote-form">
+            <!-- Form on the left, order review on the right: 7 + 5 = 12 on large screens, stacked on smaller screens -->
+            <div class="row g-4">
+
+                <!-- Account, contact, and shipping details -->
+                <div class="col-lg-7">
+
+                    <!-- Password error message (only shows when app.py finds that the two passwords don't match;
+                         white box with a gold line on the left set in style.css under .alert-lukelli) -->
+                    {% if error %}
+                        <div class="alert alert-lukelli" role="alert">{{ error }}</div>
+                    {% endif %}
+
+                    <!-- Account box: email and password together, only for customers who aren't signed in
+                         (current_user comes from Flask-Login; signed-in customers already have an account, so they skip this box) -->
+                    {% if not current_user.is_authenticated %}
+                        <section class="card p-4 mb-4">
+                            <h2 class="h4 mb-3">Create Your Account</h2>
+                            <!-- Sign in link for returning customers -->
+                            <p class="text-muted-lukelli">Your account lets you track this order and future quotes.
+                                Returning customer?
+                                <a href="{{ url_for('login') }}">Sign in</a> to check out faster.</p>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="email" class="form-label">Email address</label>
+                                    <!-- type="email" makes the browser check for a valid email format;
+                                         value keeps what the customer typed if the page comes back with an error -->
+                                    <input type="email" id="email" name="email" class="form-control"
+                                           value="{{ request.form.get('email', '') }}" required>
+                                </div>
+                                <!-- Password and confirm password (app.py checks that they match; they are never filled back in for safety) -->
+                                <div class="col-sm-6">
+                                    <label for="password" class="form-label">Password</label>
+                                    <input type="password" id="password" name="password" class="form-control" required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="confirm_password" class="form-label">Confirm password</label>
+                                    <input type="password" id="confirm_password" name="confirm_password"
+                                           class="form-control" required>
+                                </div>
+                            </div>
+                        </section>
+                    {% endif %}
+
+                    <!-- Contact information (two fields per row on small screens and up;
+                         each value uses Jinja to read request.form, which keeps what the customer typed if the page comes back with an error) -->
+                    <section class="card p-4 mb-4">
+                        <h2 class="h4 mb-3">Contact Information</h2>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label for="first_name" class="form-label">First name</label>
+                                <input type="text" id="first_name" name="first_name" class="form-control"
+                                       value="{{ request.form.get('first_name', '') }}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="last_name" class="form-label">Last name</label>
+                                <input type="text" id="last_name" name="last_name" class="form-control"
+                                       value="{{ request.form.get('last_name', '') }}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="phone" class="form-label">Phone number</label>
+                                <!-- pattern only lets the form send exactly ten digits (title is the hint the browser shows if it's wrong) -->
+                                <input type="tel" id="phone" name="phone" class="form-control" pattern="[0-9]{10}"
+                                       title="Ten digits, no spaces or punctuation"
+                                       value="{{ request.form.get('phone', '') }}" required>
+                                <!-- Help text under the field (form-text is a Bootstrap class) -->
+                                <div class="form-text">Enter a ten-digit US number, without spaces or punctuation.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Shipping address (saved with the order, and as the customer's current address) -->
+                    <section class="card p-4 mb-4">
+                        <h2 class="h4 mb-3">Shipping Address</h2>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="street_address" class="form-label">Street address</label>
+                                <input type="text" id="street_address" name="street_address" class="form-control"
+                                       value="{{ request.form.get('street_address', '') }}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" id="city" name="city" class="form-control"
+                                       value="{{ request.form.get('city', '') }}" required>
+                            </div>
+                            <div class="col-sm-3">
+                                <label for="state" class="form-label">State</label>
+                                <!-- two-letter state code like MD -->
+                                <input type="text" id="state" name="state" class="form-control" pattern="[A-Za-z]{2}"
+                                       maxlength="2"
+                                       title="Two-letter state code, like MD" placeholder="MD"
+                                       value="{{ request.form.get('state', '') }}" required>
+                            </div>
+                            <div class="col-sm-3">
+                                <label for="zip_code" class="form-label">ZIP code</label>
+                                <!-- five-digit ZIP code -->
+                                <input type="text" id="zip_code" name="zip_code" class="form-control" pattern="[0-9]{5}"
+                                       maxlength="5"
+                                       title="Five-digit ZIP code" value="{{ request.form.get('zip_code', '') }}"
+                                       required>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Order review and total (the items in the customer's session cart, with each product's current name and price
+                     from the MerchandiseInventoryRecord table, sent by the checkout route in app.py) -->
+                <div class="col-lg-5">
+                    <section class="card">
+                        <div class="p-3">
+                            <h2 class="h5 mb-0">Order Review</h2>
+                        </div>
+                        <!-- Table of items (table-responsive lets it scroll sideways on small screens) -->
+                        <div class="table-responsive">
+                            <table class="table cart-table mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Item</th>
+                                    <th scope="col" class="text-center">Qty</th>
+                                    <th scope="col" class="text-end">Price</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <!-- One row for each item sent from app.py (the price column is price x quantity) -->
+                                {% for item in order_items %}
+                                    <tr>
+                                        <td>{{ item['name'] }}</td>
+                                        <td class="text-center">{{ item['quantity'] }}</td>
+                                        <td class="text-end">{{ "${:,.2f}".format(item['price'] * item['quantity']) }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card-body">
+                            <!-- Subtotal, shipping, and tax from app.py (label on the left, amount on the right) -->
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Subtotal</span>
+                                <span>{{ "${:,.2f}".format(subtotal) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Shipping</span>
+                                <span>{{ "${:,.2f}".format(shipping) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>Tax (6%)</span>
+                                <span>{{ "${:,.2f}".format(tax) }}</span>
+                            </div>
+                            <!-- Order total (subtotal + shipping + tax; matches the total on the Order Confirmation page) -->
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Order total</span>
+                                <span class="price mb-0">{{ "${:,.2f}".format(order_total) }}</span>
+                            </div>
+                            <!-- Place Order asks the checkout route to save an Order Received record, its item prices, and a Pending payment;
+                                 the PayPal button appears on the next view, and stock is reduced only after PayPal confirms capture. -->
+                            <button type="submit" class="btn btn-primary w-100 mb-2">Place Order</button>
+                            <a href="{{ url_for('cart') }}" class="btn btn-outline-primary w-100">Back to Cart</a>
+                        </div>
+                    </section>
+                </div>
+
+            </div> <!-- closes the form and order review row -->
+        </form>
+    {% endif %}
+{% endblock %}

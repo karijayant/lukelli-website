@@ -1,0 +1,183 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Homepage Summary (index.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the homepage's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Home link, hero banner with two buttons and lead mb-4, and homepage content)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Lukelli | Your Space, Our Touch{% endblock %}
+
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Home link's block
+     with "active" to turn it gold (style.css colors the active link gold so visitors can see they are on the Home page) -->
+{% block home_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Customized homepage hero section: index.html replaces the base template's whole hero_content block, since it is the only
+     customer page with two buttons in the hero banner, so it is the only customer-facing page that uses lead mb-4
+     (mb-4 spaces the subtitle from the buttons; every other page uses the base's mb-0) -->
+{% block hero_content %}
+    <h1 class="display-4">Welcome to Lukelli</h1>
+    <p class="lead mb-4">Your Space, Our Touch</p>
+
+    <!-- Buttons to the first page of each business process (Quote Request and Pre-Built Merch Store; the division element keeps them
+         side by side because .hero-section stacks its direct children in a column; btn-light is Bootstrap's light button style)
+         Bootstrap: Buttons (btn, btn-light) | style.css: 12. Hero Banner (.hero-section .btn spacing between the buttons) -->
+    <div>
+        <a href="{{ url_for('quoteRequest') }}" class="btn btn-light">Request a Quote</a>
+        <a href="{{ url_for('store') }}" class="btn btn-light">Shop the Store</a>
+    </div>
+{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the homepage
+     (everything between page_content and endblock is placed inside the base's container py-5) -->
+{% block page_content %}
+
+    <!-- Introduction (a cream-colored panel set in style.css under .section-cream, with the company on the left and our two services
+         on the right; mb-5 adds space below the panel)
+         Bootstrap: Spacing (mb-5) | style.css: 2. General Text, Links, and Panels (.section-cream) -->
+    <section class="section-cream mb-5">
+        <!-- Uneven columns (7 + 5 = 12 on large screens, stacked on smaller screens; align-items-center lines the two columns up vertically)
+             Bootstrap: Grid (row, col-lg-7, col-lg-5) + Flex (align-items-center) -->
+        <div class="row align-items-center">
+
+            <!-- About the company (mb-4 spaces it from the services when stacked; mb-lg-0 removes that space side by side) -->
+            <div class="col-lg-7 mb-4 mb-lg-0">
+                <h2>Custom Accent Walls and Handcrafted Pieces</h2>
+                <p>Lukelli is a small, owner-operated woodworking studio in Bethesda, Maryland, serving homes and
+                    businesses throughout the Washington, D.C., Maryland, and Virginia area.</p>
+                <p class="mb-0">We specialize in made-to-order parametric accent walls, each designed for your space,
+                    cut with Computer Numerical Control (CNC) technology, finished by hand, and installed by the
+                    owner.</p>
+            </div>
+
+            <!-- Our two services (gold line on the left set in style.css under .intro-services; h3 headings sized like an h5)
+                 Bootstrap: Typography (h5 heading size) | style.css: 13. Homepage (.intro-services gold line) -->
+            <div class="col-lg-5">
+                <div class="intro-services">
+                    <h3 class="h5">Custom Accent Walls</h3>
+                    <p>Tell us about your wall to receive a preliminary estimate.</p>
+
+                    <h3 class="h5">Ready-Made Pieces</h3>
+                    <p class="mb-0">Prefer something ready to go? Our store offers floating shelves, sound diffusing
+                        panels, and wall mirrors at fixed prices, crafted with the same quality and love.</p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Recent projects gallery (three owner-provided project photos side by side on medium screens and up, stacked on phones;
+         col-md-4 = 4 + 4 + 4 = 12; img-fluid shrinks each photo to fit its column, and gallery-photo is set in style.css)
+         Bootstrap: Grid (row, g-4, col-md-4) + Images (img-fluid)
+         style.css: 2. General Text, Links, and Panels (.img-fluid rounded corners), 14. Store and Product Photos (.gallery-photo 4:3 shape) -->
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Recent Projects</h2>
+        <div class="row g-4">
+            <!-- Project photo 1: Waveform media wall -->
+            <div class="col-md-4">
+                <img src="{{ url_for('static', filename='images/projects/waveform-tv-wall.jpg') }}"
+                     alt="Waveform accent wall framing a television"
+                     class="img-fluid gallery-photo">
+            </div>
+            <!-- Project photo 2: Ripple game room -->
+            <div class="col-md-4">
+                <img src="{{ url_for('static', filename='images/projects/ripple-game-room.jpg') }}"
+                     alt="Ripple accent wall in a game room"
+                     class="img-fluid gallery-photo">
+            </div>
+            <!-- Project photo 3: Waveform home office -->
+            <div class="col-md-4">
+                <img src="{{ url_for('static', filename='images/projects/waveform-home-office.jpg') }}"
+                     alt="Waveform accent wall behind a built-in desk" class="img-fluid gallery-photo">
+            </div>
+        </div>
+
+        <!-- Project Video (centered, 6 of 12 columns on medium screens and up; controls shows play/pause, muted turns the sound off;
+             w-100 stretches the video to the full column width, and rounded softens its corners)
+             HTML: <video> element (controls and muted are HTML attributes, not Bootstrap)
+             Bootstrap: Grid (justify-content-center, col-md-6) + Sizing (w-100) + Borders (rounded) (no custom styling) -->
+        <div class="row justify-content-center mt-4">
+            <div class="col-md-6">
+                <video class="w-100 rounded" controls muted>
+                    <source src="{{ url_for('static', filename='videos/sound-diffusing-panel-video.mp4') }}"
+                            type="video/mp4">
+                    Your browser does not support video.
+                    <!-- Fallback text (only shows if the browser cannot play video) -->
+                </video>
+            </div>
+        </div>
+
+        <!-- Link to the full project gallery (goes to the Custom Accent Walls page) -->
+        <p class="text-center mt-3"><a href="{{ url_for('accentWalls') }}">See more projects</a></p>
+    </section>
+
+    <!-- Featured in-stock products (pulled from the MerchandiseInventoryRecord table by the index route in app.py; each product is a Bootstrap card with a photo on top
+         and details below; one card per row on phones, two side by side on larger screens, and justify-content-center centers the two cards;
+         every card follows the same pattern: photo, product name, price, stock label, and View Details button)
+         Bootstrap: Grid (row, g-4, col-sm-6, col-lg-4) + Cards (card, card-img-top, card-body, card-title) + Sizing (h-100 = equal-height cards)
+         style.css: 5. Cards (white box, tan border, walnut titles), 14. Store and Product Photos (.card-img-top 4:3 shape, .price),
+                    6. Labels, Ratings, and Thumbnails (.stock-label, .stock-low amber, .stock-in green), 3. Buttons (.btn-outline-primary walnut outline) -->
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Featured Products</h2>
+        <div class="row g-4 justify-content-center">
+
+            <!-- CRUD - READ: the for loop builds one product card for each product in featured_products from the index route in app.py
+                 (each_product['column_name'] reads that product's value from its MerchandiseInventoryRecord row) -->
+            {% for each_product in featured_products %}
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100">
+                        <!-- Product photo (only shown if the owner saved one; url_for('static', ...) builds the path to static/images/products/
+                             plus the saved file name; card-img-top places it at the top of the card) -->
+                        {% if each_product['merch_product_photo'] %}
+                            <img src="{{ url_for('static', filename='images/products/' + each_product['merch_product_photo']) }}"
+                                 alt="{{ each_product['merch_product_name'] }}" class="card-img-top">
+                        {% endif %}
+                        <!-- Card body (the text and button under the photo) -->
+                        <div class="card-body">
+                            <!-- Product name (an h3 for page structure, sized like an h5) -->
+                            <h3 class="card-title h5">{{ each_product['merch_product_name'] }}</h3>
+                            <!-- Price: Jinja's format filter shows the stored number as dollars with 2 decimals ("$%.2f" turns 129.9 into $129.90) -->
+                            <p class="price mb-1">{{ "${:,.2f}".format(each_product['merch_price']) }}</p>
+                            <!-- Stock label, using the same wording as the store: 1 or 2 = amber "Only _ left", 3 or more = green "_ in stock"
+                                 (sold-out products are never featured, so there is no Sold out label here) -->
+                            {% if each_product['merch_stock_quantity'] <= 2 %}
+                                <p><span class="stock-label stock-low">Only {{ each_product['merch_stock_quantity'] }} left</span>
+                                </p>
+                            {% else %}
+                                <p><span class="stock-label stock-in">{{ each_product['merch_stock_quantity'] }} in stock</span>
+                                </p>
+                            {% endif %}
+                            <!-- View Details: url_for passes this product's number to the productDetails route (/product/<number>), so the
+                                 button always opens the product shown on this card -->
+                            <a href="{{ url_for('productDetails', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"
+                               class="btn btn-outline-primary">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+
+        </div> <!-- closes the featured products row -->
+    </section>
+
+    <!-- Average customer rating (live average from the CustomerReview table; cream panel set in style.css under .section-cream)
+         Bootstrap: Text (text-center) | style.css: 2. General Text, Links, and Panels (.section-cream) -->
+    <section class="section-cream text-center">
+        <h2>What Our Customers Say</h2>
+        <!-- Five stars (&#9733; is the HTML code for a star; gold color set in style.css under .star-rating)
+             style.css: 6. Labels, Ratings, and Thumbnails (.star-rating gold, larger, spaced out) -->
+        {% if average_rating %}
+            <!-- Stars filled in up to the rounded average (same as the staff Reviews page): &#9733; filled, &#9734; empty -->
+            <p class="star-rating mb-1">
+                {% for star_number in range(1, 6) %}{% if star_number <= average_rating|round %}&#9733;{% else %}&#9734;
+                {% endif %}{% endfor %}</p>
+            <p class="mb-0"><strong>{{ average_rating }} out of 5</strong> ({{ review_count }}
+                review{{ 's' if review_count != 1 }})</p>
+        {% else %}
+            <p class="mb-0">No reviews yet. Be the first to share your experience.</p>
+        {% endif %}
+    </section>
+{% endblock %}

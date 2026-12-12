@@ -1,0 +1,277 @@
+{% extends "base/admin-side_base.html" %}
+<!-- Extends base.html for admin side which has the shared head, Bootstrap links, main container, sidebar menu, signed-in user box, and Bootstrap script-->
+<!-- Pricing Rules: every rule comes from the PricingRule table through the pricingRules route in app.py
+     CRUD - READ (rules table), CREATE (Add a rule), UPDATE (Edit), DELETE (Delete popup) -->
+
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title -->
+{% block page_title %}Pricing Rules | Lukelli Staff{% endblock %}
+
+
+<!-- Sidebar Section: the whole sidebar comes from the admin-side base template; this block fills in the Pricing Rules link's block with "active" to highlight it -->
+{% block pricing_rules_active %}active{% endblock %}
+
+<!-- Main content: the page's main content and body -->
+{% block page_content %}
+    <!-- Page heading -->
+    <div class="mb-4">
+        <!-- Eyebrow is the section name ("Settings"), not the page title again -->
+        <p class="eyebrow">Settings</p>
+        <h1>Pricing Rules</h1>
+        <p class="text-muted-lukelli">The rules behind every automated estimate:
+            wall area &times; (base rate &times; material + pattern rate), &times; travel when the site is more than 30
+            miles from Bethesda.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Container: rules by type (7 columns) and right hand cards (5 columns) -->
+        <!-- LEFT COLUMN: rules table with a Type label on each row -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="card-title fs-5 mb-0">Rules by type</h2>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 admin-table">
+                        <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th class="text-end">Rate</th>
+                            <th><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- CRUD - READ: one row for each rule sent from app.py (already sorted Dimension, Material, Detail) -->
+                        {% for each_rule in rules %}
+                            <tr>
+                                <!-- Type label: same colors as before (Dimension brown, Material green, Detail gold) -->
+                                <td>
+                                    {% if each_rule['pricing_rule_type'] == 'Dimension' %}
+                                        <span class="stock-label stock-out">Dimension</span>
+                                    {% elif each_rule['pricing_rule_type'] == 'Material' %}
+                                        <span class="status-label status-approved">Material</span>
+                                    {% else %}
+                                        <span class="status-label status-info-required">Detail</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ each_rule['pricing_rule_description'] }}</td>
+                                <!-- How the rate is used: the base rate and patterns are dollars per sq ft,
+                                     while materials and travel multiply the price -->
+                                <td class="text-end text-nowrap">
+                                    {% if each_rule['pricing_rule_type'] == 'Dimension' %}
+                                        {{ "${:,.2f}".format(each_rule['pricing_rule_rate']) }} / sq ft
+                                    {% elif each_rule['pricing_rule_type'] == 'Material' or each_rule['pricing_rule_description'].startswith('Travel') %}
+                                        &times; {{ "%.2f"|format(each_rule['pricing_rule_rate']) }}
+                                    {% else %}
+                                        + {{ "${:,.2f}".format(each_rule['pricing_rule_rate']) }} / sq ft
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">
+                                    <!-- CRUD - UPDATE: Edit reloads this page with ?edit=<id>, which fills the form on the right with this rule -->
+                                    <a href="{{ url_for('pricingRules', edit=each_rule['pricing_rule_id']) }}"
+                                       class="admin-action">Edit</a>
+                                    <!-- CRUD - DELETE: only rules that are not on any quote (and not the base rate) can be deleted,
+                                         so the Delete button only shows for those; it opens the confirmation popup below -->
+                                    {% if each_rule['pricing_rule_id'] not in used_rule_ids and each_rule['pricing_rule_type'] != 'Dimension' %}
+                                        <button type="button" class="btn btn-link p-0 admin-action admin-action-remove"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteRuleModal{{ each_rule['pricing_rule_id'] }}">
+                                            Delete
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Explains why some rules have no Delete button -->
+                <div class="card-footer bg-white small text-muted-lukelli">
+                    Rules already used on a submitted quote, and the base rate, can be edited but not deleted.
+                    Changing a rate never changes quotes that were already submitted.
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: add or edit a rule, and estimate check -->
+        <div class="col-lg-5">
+
+            <!-- Add a rule / Edit a rule: the same form does both.
+                 edit_rule is the rule picked with Edit (sent from app.py), or None when adding a new one -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    {% if edit_rule %}
+                        <h2 class="card-title fs-5 mb-0">Edit rule</h2>
+                    {% else %}
+                        <h2 class="card-title fs-5 mb-0">Add a rule</h2>
+                    {% endif %}
+                </div>
+                <form action="{{ url_for('pricingRules') }}" method="post">
+                    <!-- The hidden action field tells app.py whether this is a new rule (add) or a change (update) -->
+                    {% if edit_rule %}
+                        <input type="hidden" name="action" value="update">
+                        <input type="hidden" name="pricing_rule_id" value="{{ edit_rule['pricing_rule_id'] }}">
+                    {% else %}
+                        <input type="hidden" name="action" value="add">
+                    {% endif %}
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- container: Type (6 columns), Rate (6 columns), description (12 columns) -->
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label" for="rule-type">Type</label>
+                                {% if edit_rule and edit_rule['pricing_rule_type'] == 'Dimension' %}
+                                    <!-- The base rate's type can't change (every estimate needs it), so it is shown but not editable -->
+                                    <input type="text" class="form-control" id="rule-type" value="Dimension" readonly>
+                                    <input type="hidden" name="rule_type" value="Dimension">
+                                {% else %}
+                                    <!-- Adding starts on Detail; editing starts on the rule's saved type, and the owner can change it -->
+                                    <select class="form-select" id="rule-type" name="rule_type">
+                                        {% for each_type in rule_types %}
+                                            <option value="{{ each_type }}"
+                                                    {{ 'selected' if (edit_rule and each_type == edit_rule['pricing_rule_type']) or (not edit_rule and each_type == 'Detail') else '' }}>{{ each_type }}</option>
+                                        {% endfor %}
+                                    </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <!-- Browser limits allow rates from 0 to 1,000 in cent increments. app.py also checks that
+                                     the rate is numeric and not negative before saving. -->
+                                <label class="form-label" for="rate">Rate</label>
+                                <input type="number" class="form-control" id="rate" name="rate" min="0" max="1000"
+                                       step="0.01"
+                                       value="{{ edit_rule['pricing_rule_rate'] if edit_rule else '' }}"
+                                       aria-describedby="rate-help" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Description</label>
+                                <input type="text" class="form-control" id="description" name="description"
+                                       maxlength="100"
+                                       value="{{ edit_rule['pricing_rule_description'] if edit_rule else '' }}"
+                                       placeholder="Pattern - Hexagon" aria-describedby="rate-help" required>
+                                <div id="rate-help" class="form-text">Base rate and patterns: dollars per sq ft.
+                                    Materials and travel: a multiplier (1.10 = 10% more).
+                                    Start a pattern's description with "Pattern - " so customers can choose it on the
+                                    quote request page.
+                                    Changing a rule's type changes how its rate is used, so check the rate and
+                                    description too.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-end gap-2 py-3">
+                        {% if edit_rule %}
+                            <!-- Cancel leaves edit mode without saving -->
+                            <a href="{{ url_for('pricingRules') }}" class="btn btn-outline-primary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save Rule</button>
+                        {% else %}
+                            <button type="submit" class="btn btn-primary">Add Rule</button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Estimate check tool: method="get" puts the choices in the address (e.g., ?width=14&height=9...),
+                 so running a check never saves anything; app.py uses the same calculate_estimate the quote request uses -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="card-title fs-5 mb-0">Estimate check</h2>
+                </div>
+                <form class="card-body" action="{{ url_for('pricingRules') }}" method="get">
+                    <div class="row g-3">
+                        <!-- container: width (4 columns), height (4 columns), distance (4 columns)
+                             request.args.get keeps what the owner typed after the check runs -->
+                        <!-- Width and height use the same size limits as customer quote forms. Half-foot steps allow
+                             partial-foot measurements. -->
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label" for="test-width">Width (ft)</label>
+                            <input type="number" class="form-control" id="test-width" name="width" min="1" max="60"
+                                   step="0.5"
+                                   value="{{ request.args.get('width', '14') }}" required>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label" for="test-height">Height (ft)</label>
+                            <input type="number" class="form-control" id="test-height" name="height" min="1" max="20"
+                                   step="0.5"
+                                   value="{{ request.args.get('height', '9') }}" required>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label" for="test-distance">Distance (mi)</label>
+                            <!-- Limit the test distance to a practical range; travel pricing applies only beyond 30 miles. -->
+                            <input type="number" class="form-control" id="test-distance" name="distance" min="0"
+                                   max="500"
+                                   value="{{ request.args.get('distance', '11') }}">
+                        </div>
+                        <!-- Material and pattern lists come from the rules table, so new rules show up here too -->
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="test-material">Material</label>
+                            <select class="form-select" id="test-material" name="material">
+                                {% for each_rule in material_rules %}
+                                    <option value="{{ each_rule['pricing_rule_id'] }}"
+                                            {{ 'selected' if request.args.get('material') == each_rule['pricing_rule_id']|string else '' }}>
+                                        {{ each_rule['pricing_rule_description'] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="test-pattern">Pattern</label>
+                            <select class="form-select" id="test-pattern" name="pattern">
+                                {% for each_rule in pattern_rules %}
+                                    <!-- .replace drops the "Pattern - " start so the list just shows the design name -->
+                                    <option value="{{ each_rule['pricing_rule_id'] }}"
+                                            {{ 'selected' if request.args.get('pattern') == each_rule['pricing_rule_id']|string else '' }}>
+                                        {{ each_rule['pricing_rule_description'].replace('Pattern - ', '') }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-primary mt-3">Run Check</button>
+                    <!-- Result: only shows after Run Check (check is None until then) -->
+                    {% if check %}
+                        <div class="estimate-result mt-5">
+                            <span>Sample estimate ({{ check['wall_area'] }} sq ft{{ ', travel included' if check['travel'] else '' }}):</span>
+                            <strong>${{ "{:,.2f}".format(check['estimate']) }}</strong>
+                        </div>
+                    {% endif %}
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- CRUD - DELETE: one confirmation popup for each rule that can be deleted (same popup setup as Manage Products;
+         kept outside the table because a popup cannot sit inside a table row)
+         Bootstrap: Modal (modal, fade, modal-dialog, modal-content, modal-header, modal-title, modal-body, modal-footer) -->
+    {% for each_rule in rules %}
+        {% if each_rule['pricing_rule_id'] not in used_rule_ids and each_rule['pricing_rule_type'] != 'Dimension' %}
+            <div class="modal fade" id="deleteRuleModal{{ each_rule['pricing_rule_id'] }}" tabindex="-1" role="dialog"
+                 aria-labelledby="deleteRuleTitle{{ each_rule['pricing_rule_id'] }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title h5" id="deleteRuleTitle{{ each_rule['pricing_rule_id'] }}">
+                                Delete {{ each_rule['pricing_rule_description'] }}?</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">This removes the rule from future estimates, and customers will no longer
+                                see it
+                                as a choice on the quote request page. This cannot be undone.</p>
+                        </div>
+                        <!-- Cancel closes the popup; Delete Rule sends a POST to deletePricingRule in app.py -->
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel
+                            </button>
+                            <form action="{{ url_for('deletePricingRule', pricing_rule_id=each_rule['pricing_rule_id']) }}"
+                                  method="post">
+                                <button type="submit" class="btn btn-danger">Delete Rule</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

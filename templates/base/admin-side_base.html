@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport (lets the page resize to fit phones and tablets) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block page_title %}{% endblock %}</title>
+    <!-- Has Block Placeholder Values for the Tab Titles of the Child templates -->
+
+    <!-- Bootstrap CSS (from Bootstrap's Quick Start documentation, step 2), then our style.css so our styles override Bootstrap's
+        Source: getbootstrap.com/docs/5.3/getting-started/introduction/ -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<!-- Body classes block: lets a child page add classes to <body>, which styles the whole page
+     (empty by default; no admin page currently adds classes)
+     Bootstrap: Spacing (p-0) + Borders (rounded-0) | style.css: 2. General Text, Links, and Panels (body, .section-cream) -->
+<body class="{% block body_class %}{% endblock %}">
+
+<!-- Admin Sidebar Layout block (the sidebar and main content shared by all 10 admin pages;
+     staff sign in on the shared Sign In page, login.html, and sign out on the shared Sign Out page, logout.html,
+     both of which extend the customer-side base) -->
+{% block admin_layout %}
+
+    <!-- Main container (the page's only container; container-fluid stretches across the whole screen, px-0 removes its side padding so the sidebar reaches the edge)
+         Bootstrap: Containers (container-fluid) + Spacing (px-0) (no custom styling) -->
+    <div class="container-fluid px-0">
+
+        <!-- Sidebar and main content (2 + 10 = 12 columns on large screens, 3 + 9 on medium screens, stacked on phones)
+             Bootstrap: Grid (row, g-0 removes the gap between columns) -->
+        <div class="row g-0">
+
+            <!-- Sidebar menu (styled in style.css under .admin-sidebar)
+                 Bootstrap: Grid (col-md-3, col-lg-2) | style.css: 20. Sidebar (.admin-sidebar walnut panel, full screen height;
+                 on tablets and computers it stays in place while only the page content on the right scrolls) -->
+            <div class="col-md-3 col-lg-2 admin-sidebar">
+                <!-- Company logo (light version so it blends with the walnut sidebar; clicking logo directs back to Home)
+                     style.css: 20. Sidebar (.admin-logo size, .admin-logo-link no hover box) -->
+                <a href="{{ url_for('index') }}" class="admin-logo-link">
+                    <img src="{{ url_for('static', filename='images/logo-light.png') }}" alt="Lukelli logo"
+                         class="admin-logo">
+                </a>
+
+                <!-- style.css: 20. Sidebar (.admin-sidebar h2 small uppercase "MENU" label) -->
+                <h2>Menu</h2>
+                <!-- Sidebar menu links, chosen by the logged-in user's role (same idea as "Customize Navigation" in the Module 10
+             base.html, which checks current_user.role): the owner and the employee both see Quotes, Orders, Inventory, and Analytics
+             (the employee's pages are read-only); only the owner also sees Pricing Rules, Company Info, and Reviews.
+             Each child template fills in its own link's block with "active" to highlight it
+             style.css: 20. Sidebar (.admin-sidebar a full-width rows, walnut hover and .active) -->
+                <!-- Quotes and Orders badges: how many dashboard notifications are waiting (badge_counts from get_badge_counts in
+                     app.py, sent by every staff route); a badge only shows when the count is above 0
+                     style.css: 20. Sidebar (.admin-badge gold count circle) -->
+                <a href="{{ url_for('adminQuotes') }}" class="{% block quotes_active %}{% endblock %}">Quotes
+                    {% if badge_counts and badge_counts['quotes'] > 0 %}
+                        <span class="admin-badge">{{ badge_counts['quotes'] }}</span>{% endif %}</a>
+                <a href="{{ url_for('adminOrders') }}" class="{% block orders_active %}{% endblock %}">Orders
+                    {% if badge_counts and badge_counts['orders'] > 0 %}
+                        <span class="admin-badge">{{ badge_counts['orders'] }}</span>{% endif %}</a>
+                <a href="{{ url_for('manageProducts') }}"
+                   class="{% block inventory_active %}{% endblock %}">Inventory</a>
+                <!-- Analytics Dashboard charts (read-only, so the owner and employees both see this link) -->
+                <a href="{{ url_for('analyticsDashboard') }}" class="{% block analytics_active %}{% endblock %}">Analytics</a>
+                {% if current_user.role == 'OWNER' %}
+                    <a href="{{ url_for('pricingRules') }}" class="{% block pricing_rules_active %}{% endblock %}">Pricing
+                        Rules</a>
+                    <a href="{{ url_for('companyInfo') }}" class="{% block company_info_active %}{% endblock %}">Company
+                        Info</a>
+                    <a href="{{ url_for('adminReviews') }}" class="{% block reviews_active %}{% endblock %}">Reviews</a>
+                {% endif %}
+                <!-- Log Out link (on every sidebar page, including the employee view)
+                     style.css: 20. Sidebar (.admin-logout muted tan, extra space above) -->
+                <a href="{{ url_for('logout') }}" class="admin-logout">Log Out</a>
+
+                <!-- Signed-in user pinned to the bottom of the sidebar, shown only when someone is logged in
+                     (current_user comes from Flask-Login, as in the Module 10 base.html "Welcome" message): the avatar circle shows
+                     their initials ([0] takes the first letter of each name), then their name and role
+                     Bootstrap: Flex (d-flex, align-items-center, gap-2) + Colors (text-white)
+                     style.css: 20. Sidebar (.admin-user pinned to the bottom, .admin-avatar initials circle) -->
+                {% if current_user.is_authenticated %}
+                    <div class="admin-user d-flex align-items-center gap-2">
+                        <span class="admin-avatar">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</span>
+                        <div>
+                            <strong class="text-white">{{ current_user.first_name }} {{ current_user.last_name }}</strong><br>
+                            {% if current_user.role == 'EMPLOYEE' %}
+                                <small>Employee &middot; read-only</small>
+                            {% else %}
+                                <small>Owner &middot; full access</small>
+                            {% endif %}
+                        </div>
+                    </div> <!-- closes the signed-in user box -->
+                {% endif %}
+            </div> <!-- closes the sidebar column -->
+
+            <!-- Main content (cream panel set in style.css under .section-cream)
+                 page_content block: after the standardized cream panel,
+                 each admin page fills in its own tailored heading and content, since heading layouts differ on every page
+                 Bootstrap: Grid (col-md-9, col-lg-10) + Borders (rounded-0) + Sizing (min-vh-100 = at least the full screen height)
+                 style.css: 2. General Text, Links, and Panels (.section-cream cream panel) -->
+            <div class="col-md-9 col-lg-10 section-cream rounded-0 min-vh-100">
+                <!-- Read-only notice, shown once here for the employee so every shared admin page gets it
+                Bootstrap: Flex (d-flex, align-items-center, gap-3) + Spacing (mb-4) | style.css: .alert-lukelli,
+                .admin-avatar -->
+                {% if current_user.role == 'EMPLOYEE' %}
+                    <div class="alert-lukelli d-flex align-items-center gap-3 mb-4">
+                        <span class="admin-avatar">i</span>
+                        <span><strong>Read-only access.</strong> You can view records but cannot create, edit, approve, or delete them.</span>
+                    </div>
+                {% endif %}
+                <!-- Flash messages, written once here so every admin page gets them (DRY principle; same flash pattern as the Module 10 sample's base.html)
+                get_flashed_messages(with_categories=true) returns each message flashed in app.py with its category, and the for loop shows one alert per message:
+                'success' (something was added, updated, or approved) = green banner (alert-created),
+                'removed' (something was deleted) = red banner (alert-removed),
+                'error' (the action could not be done) = the standard gold-line banner
+                role="alert" lets screen readers announce the message as soon as the page loads
+                Bootstrap: Alerts (alert) | style.css: 7. Notifications (.alert-lukelli, .alert-created, .alert-removed) -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-lukelli {% if category == 'success' %}alert-created{% elif category == 'removed' %}alert-removed{% endif %}"
+                             role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endwith %}
+                {% block page_content %}{% endblock %}
+            </div> <!-- closes the main content column -->
+
+        </div> <!-- closes the row (sidebar and main content) -->
+    </div> <!-- closes the main container (container-fluid) -->
+
+{% endblock %} <!-- closes the admin_layout block -->
+
+<!-- Bootstrap JavaScript (from Bootstrap's Quick Start documentation, step 2; needed for the login pages' mobile menu and dropdown,
+     the Staff Records tabs, and the Remove Product popup)
+     Source: getbootstrap.com/docs/5.3/getting-started/introduction/ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+
+</body>
+</html>

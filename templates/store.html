@@ -1,0 +1,134 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Store Summary (store.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the store page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Store link, hero heading and subtitle, and store content: product type filter and product grid)
+     This page is the customer's side of the CRUD demonstration for the MerchandiseInventoryRecord entity (READ all products):
+     any product the owner adds, edits, or removes on Manage Products appears here the same way
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Store | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Store link's block
+     with "active", a CSS class that style.css colors gold, so visitors can see they are active on the Store page -->
+{% block store_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Standard hero section: base template's heading and subtitle was filled (the base supplies the banner and lead mb-0) -->
+<!-- page_head: the large title in the banner (goes inside the base's <h1>) -->
+{% block page_head %}Store{% endblock %}
+<!-- hero_subtitle: the smaller line under the title (goes inside the base's <p class="lead mb-0">) -->
+{% block hero_subtitle %}Pre-built handcrafted pieces at set prices, ready to ship{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Store page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- PRODUCT TYPE FILTER
+         A small form that lets customers show only one type of product.
+         url_for('store') sends the form back to this same page; method="get" puts the choice in the web address
+         (e.g., /store?product_type=Furniture), where the store route in app.py reads it with request.args.get('product_type').
+         row g-3 lays the dropdown and button out as Bootstrap grid columns with spacing between them;
+         align-items-end lines the button up with the bottom of the dropdown; mb-4 adds space below the form
+         Bootstrap: Grid (row, g-3, col-sm-6, col-lg-4, col-lg-2) + Forms (form-label, form-select) + Flex (align-items-end)
+         style.css: 4. Forms (.form-select tan border, gold focus glow; .form-label walnut), 3. Buttons (.btn-outline-primary walnut outline) -->
+    <form action="{{ url_for('store') }}" method="get" class="row g-3 align-items-end mb-4">
+
+        <!-- Product type dropdown (half the width on small screens, 4 of 12 columns on large screens) -->
+        <div class="col-sm-6 col-lg-4">
+            <!-- The label's for="product-type" matches the dropdown's id, so clicking the label selects the dropdown -->
+            <label for="product-type" class="form-label">Product type</label>
+            <!-- name="product_type" is the name the chosen value is sent under; form-select is Bootstrap's dropdown style -->
+            <select id="product-type" name="product_type" class="form-select">
+                <!-- Each option's value is what gets sent; the empty value means "show everything"
+                     'selected' is added to the type the customer filtered by (product_type sent from app.py), so the dropdown
+                     keeps showing their choice after the page reloads -->
+                <option value="">All products</option>
+                <option value="Furniture" {{ 'selected' if product_type == 'Furniture' else '' }}>Furniture</option>
+                <option value="Wall Decor" {{ 'selected' if product_type == 'Wall Decor' else '' }}>Wall Decor</option>
+            </select>
+        </div>
+
+        <!-- Filter button (type="submit" sends the form; btn-outline-primary is a Bootstrap button with an outline) -->
+        <div class="col-sm-6 col-lg-2">
+            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        </div>
+    </form>
+
+    <!-- PRODUCT GRID (CRUD - READ: one card for each product in the products list sent from the store route in app.py)
+         Each product is a Bootstrap "card": a box with a photo on top and details below.
+         row g-4 starts a grid row with spacing between the cards; each card sits in its own column:
+         col-sm-6 = 2 cards per row on small screens (6 + 6 = 12), col-lg-4 = 3 per row on large screens (4 + 4 + 4 = 12),
+         and on phones each card takes the full width (one per row).
+         h-100 keeps the cards the same height; me-3 adds space beside Add to Cart, and mb-2 on both buttons adds space below them,
+         so the buttons stay apart whether they sit side by side or wrap onto two lines
+         Every card follows the same pattern: photo, stock label, product name, product type, price,
+         Add to Cart button, and View Details button
+         Bootstrap: Grid (row, g-4, col-sm-6, col-lg-4) + Cards (card, card-img-top, card-body, card-title) + Sizing (h-100)
+         style.css: 5. Cards (white box, tan border, walnut titles), 14. Store and Product Photos (.card-img-top 4:3 shape, .price),
+                    6. Labels, Ratings, and Thumbnails (.stock-label, .stock-out gray, .stock-low amber, .stock-in green),
+                    2. General Text, Links, and Panels (.text-muted-lukelli), 3. Buttons (.btn-primary walnut fill, .btn-outline-primary walnut outline) -->
+    <div class="row g-4">
+
+        <!-- Show cards for Active products that match the filter; if none match, show the message below. -->
+        {% if products %}
+            <!-- The for loop repeats this card once per product (each_product['column_name'] reads that product's saved value) -->
+            {% for each_product in products %}
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100">
+                        <!-- Product photo (only shown if the owner saved one; url_for('static', ...) builds the path to static/images/products/
+                             plus the saved file name; card-img-top places it at the top of the card; alt describes it for screen readers) -->
+                        {% if each_product['merch_product_photo'] %}
+                            <img src="{{ url_for('static', filename='images/products/' + each_product['merch_product_photo']) }}"
+                                 alt="{{ each_product['merch_product_name'] }}" class="card-img-top">
+                        {% endif %}
+                        <!-- Card body: the text and buttons under the photo -->
+                        <div class="card-body">
+                            <!-- Stock label: the if/elif/else picks one label from the saved stock, and each label shows the available quantity
+                                 (the SOW has customers review each product's available stock quantity)
+                                 0 = gray "Sold out", 1 or 2 = amber "Only _ left", 3 or more = green "_ in stock" -->
+                            {% if each_product['merch_stock_quantity'] == 0 %}
+                                <span class="stock-label stock-out">Sold out</span>
+                            {% elif each_product['merch_stock_quantity'] <= 2 %}
+                                <span class="stock-label stock-low">Only {{ each_product['merch_stock_quantity'] }} left</span>
+                            {% else %}
+                                <span class="stock-label stock-in">{{ each_product['merch_stock_quantity'] }} in stock</span>
+                            {% endif %}
+                            <!-- Product name (an h2 for page structure, styled to look like a smaller h5; mt-2 adds space above it) -->
+                            <h2 class="card-title h5 mt-2">{{ each_product['merch_product_name'] }}</h2>
+                            <!-- Product type (muted gray text set in style.css under .text-muted-lukelli) -->
+                            <p class="text-muted-lukelli">{{ each_product['merch_product_type'] }}</p>
+                            <!-- Price: Jinja's format filter shows the saved number as dollars with 2 decimals (129.9 becomes $129.90) -->
+                            <p class="price">{{ "${:,.2f}".format(each_product['merch_price']) }}</p>
+                            <!-- Add to Cart: turned off while the product is sold out (disabled grays out the button so it can't be clicked);
+                                 otherwise it opens the product page, where the customer picks a quantity up to the available stock
+                                 HTML: disabled attribute | style.css: 3. Buttons (.btn-primary:disabled flat gray) -->
+                            {% if each_product['merch_stock_quantity'] == 0 %}
+                                <button type="button" class="btn btn-primary me-3 mb-2" disabled>Add to Cart</button>
+                            {% else %}
+                                <a href="{{ url_for('productDetails', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"
+                                   class="btn btn-primary me-3 mb-2">Add to Cart</a>
+                            {% endif %}
+                            <!-- View Details: url_for passes this product's id to the productDetails route (/product/<id>), so the
+                                 product page shows the product that was clicked (replaces the old /product?id= links that always opened the panel) -->
+                            <a href="{{ url_for('productDetails', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"
+                               class="btn btn-outline-primary mb-2">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <!-- Shown only when the products list is empty (e.g., no products of the filtered type)
+                 Bootstrap: Grid (col-12 = full width) | style.css: 2. General Text, Links, and Panels (.text-muted-lukelli) -->
+            <div class="col-12">
+                <p class="text-muted-lukelli">No active products of this type are available right now. Choose "All
+                    products" to
+                    see other available products.</p>
+            </div>
+        {% endif %}
+
+    </div> <!-- closes the product grid row -->
+{% endblock %}

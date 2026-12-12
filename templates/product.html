@@ -1,0 +1,133 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Product Summary (product.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, main container, footer, and chatbot; this file only fills in
+     the product page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Store link, no hero banner, and product content: breadcrumb, product photo, product details, and Add to Cart form)
+     One template serves every product: the productDetails route in app.py looks up the clicked product by its id
+     (/product/<id>) and sends it here as product, so each value below is filled in from that product's MerchandiseInventoryRecord row
+     (CRUD - READ one product, the customer's side of the CRUD demonstration)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the product's name, so each product's tab is labeled correctly) -->
+{% block page_title %}{{ product['merch_product_name'] }} | Your Space, Our Touch{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Store link's block
+     with "active", a CSS class that style.css colors gold, so visitors can see the product page is part of the Store -->
+{% block store_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section: the product page has no hero banner, so this empty hero block removes the
+     base template's banner (the product name is shown as the page heading next to the photo instead) -->
+{% block hero %}{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Product page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- Breadcrumb (a Bootstrap component: the small "Store / product name" trail at the top of the page that shows
+     where the visitor is inside the store and lets them click "Store" to go back; Bootstrap lays the items out in a row
+     and adds the slashes between them; the last item is the current page, so it is plain text instead of a link, and
+     aria-current="page" tells screen readers which item that is)
+     Bootstrap: Breadcrumb (breadcrumb, breadcrumb-item, active) | style.css: 2. General Text, Links, and Panels (slate blue "Store" link, gold hover) -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('store') }}">Store</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ product['merch_product_name'] }}</li>
+        </ol>
+    </nav>
+
+    <!-- Product details (filled in from the product sent by the productDetails route in app.py)
+         Uneven columns: photo on the left (5 of 12 columns) and details on the right (7 of 12 columns) on large screens,
+         stacked on smaller screens; row g-4 adds spacing between the two columns
+         Bootstrap: Grid (row, g-4, col-lg-5, col-lg-7) -->
+    <section>
+        <div class="row g-4">
+
+            <!-- Product photo (only shown if the owner saved one; img-fluid shrinks it to fit its column; rounded corners set in style.css under .img-fluid)
+                 Bootstrap: Images (img-fluid) | style.css: 2. General Text, Links, and Panels (.img-fluid rounded corners) -->
+            <div class="col-lg-5">
+                {% if product['merch_product_photo'] %}
+                    <img src="{{ url_for('static', filename='images/products/' + product['merch_product_photo']) }}"
+                         alt="{{ product['merch_product_name'] }}" class="img-fluid">
+                {% endif %}
+            </div>
+
+            <!-- Product name, type, price, stock availability, and product details
+                 Bootstrap: Typography (h2 heading size) + Spacing (mt-2)
+                 style.css: 6. Labels, Ratings, and Thumbnails (.stock-label, .stock-out gray, .stock-low amber, .stock-in green),
+                            2. General Text, Links, and Panels (.text-muted-lukelli), 14. Store and Product Photos (.price)
+                 HTML: <hr> divider line (Bootstrap's default gray line, no custom styling) -->
+            <div class="col-lg-7">
+                <!-- Stock label (same if/elif/else as the store cards, so both pages always show the same availability from the same record) -->
+                {% if product['merch_stock_quantity'] == 0 %}
+                    <span class="stock-label stock-out">Sold out</span>
+                {% elif product['merch_stock_quantity'] <= 2 %}
+                    <span class="stock-label stock-low">Only {{ product['merch_stock_quantity'] }} left</span>
+                {% else %}
+                    <span class="stock-label stock-in">In stock - {{ product['merch_stock_quantity'] }} available</span>
+                {% endif %}
+
+                <!-- Product name (the page's main h1 heading, sized like an h2; mt-2 adds space above it) -->
+                <h1 class="h2 mt-2">{{ product['merch_product_name'] }}</h1>
+                <!-- Product type (muted gray text set in style.css under .text-muted-lukelli) -->
+                <p class="text-muted-lukelli">{{ product['merch_product_type'] }}</p>
+                <!-- Price: Jinja's format filter shows the saved number as dollars with 2 decimals (styled in style.css under .price) -->
+                <p class="price">{{ "${:,.2f}".format(product['merch_price']) }}</p>
+
+                <!-- Description, dimensions, and materials entered by the owner on Edit Product;
+                     each line only shows if the owner filled it in, so a product never shows an empty label -->
+                {% if product['merch_product_description'] %}
+                    <p>{{ product['merch_product_description'] }}</p>
+                {% endif %}
+                {% if product['merch_product_dimensions'] %}
+                    <p class="mb-1"><strong>Dimensions:</strong> {{ product['merch_product_dimensions'] }}</p>
+                {% endif %}
+                {% if product['merch_product_materials'] %}
+                    <p class="mb-1"><strong>Materials:</strong> {{ product['merch_product_materials'] }}</p>
+                {% endif %}
+                <!-- Divider line between the product details and the Add to Cart form -->
+                <hr>
+
+                {% if product['merch_stock_quantity'] > 0 %}
+                    <!-- ADD TO CART FORM (only shown while the product is in stock)
+                         action sends the form to the cart route in app.py; method="post" sends the choice privately instead of in the web address;
+                         the hidden inputs send this product's id and the action "add" (so the cart adds to what is already there) without showing them on the page;
+                         row g-3 places the quantity field and button side by side, and align-items-end lines them up at the bottom
+                         HTML: <input type="hidden"> (sent with the form but not shown)
+                         Bootstrap: Grid (row, g-3, col-sm-4, col-sm-8) + Forms (form-label, form-control) + Flex (align-items-end) + Buttons (btn-primary)
+                         style.css: 4. Forms (.form-control tan border, gold focus glow; .form-label walnut), 3. Buttons (.btn-primary walnut fill) -->
+                    <form action="{{ url_for('cart') }}" method="post" class="row g-3 align-items-end">
+                        <input type="hidden" name="merch_inventory_record_id"
+                               value="{{ product['merch_inventory_record_id'] }}">
+                        <input type="hidden" name="action" value="add">
+
+                        <!-- Quantity (4 of 12 columns on small screens and up; starts at 1)
+                             max is set to this product's saved stock, so the browser blocks a quantity above what is available
+                             min="1" and step="1" allow whole numbers only -->
+                        <div class="col-sm-4">
+                            <!-- The label's for="quantity" matches the field's id, so clicking the label selects the field -->
+                            <label for="quantity" class="form-label">Quantity</label>
+                            <input type="number" id="quantity" name="quantity" class="form-control" value="1"
+                                   min="1" max="{{ product['merch_stock_quantity'] }}" step="1" required>
+                        </div>
+
+                        <!-- Add to Cart button (type="submit" sends the form; btn-primary is the solid walnut button set in style.css) -->
+                        <div class="col-sm-8">
+                            <button type="submit" class="btn btn-primary">Add to Cart</button>
+                        </div>
+                    </form>
+                {% else %}
+                    <!-- Sold out: the Add to Cart form is not shown, so a sold-out product cannot be ordered
+                         style.css: 2. General Text, Links, and Panels (.text-muted-lukelli) -->
+                    <p class="text-muted-lukelli mb-0">This piece is sold out. Check back soon for more.</p>
+                {% endif %}
+
+                <!-- Link back to the store catalog (&larr; is the HTML code for a left arrow; mt-4 adds space above it)
+                     Bootstrap: Spacing (mt-4, mb-0) | style.css: 2. General Text, Links, and Panels (slate blue link, gold hover) -->
+                <p class="mt-4 mb-0"><a href="{{ url_for('store') }}">&larr; Back to Store</a></p>
+            </div>
+
+        </div> <!-- closes the product details row -->
+    </section>
+{% endblock %}

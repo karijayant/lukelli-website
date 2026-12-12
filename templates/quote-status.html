@@ -1,0 +1,104 @@
+{% extends "base/customer-side_base.html" %}
+{# My Quotes Summary (quote-status.html): applies the DRY principle by extending the customer-side base template
+   (customer-side_base.html), which supplies the shared head, navigation, hero banner, main container, footer, and chatbot;
+   this file only fills in the My Quotes page's own blocks (tab title, gold Accent Walls link, hero heading with the
+   signed-in email, and the quote requests table) #}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title #}
+{% block page_title %}Lukelli | My Quotes{% endblock %}
+
+{# Navigation Section: fills in the Accent Walls dropdown's block with "active" to turn it gold, because
+   Check Quote Status is inside the Accent Walls dropdown #}
+{% block accent_walls_active %}active{% endblock %}
+
+{# Hero Banner: replaces the base template's hero content so the subtitle can add text-break, which lets a long
+   email address wrap onto the next line on phones instead of running off the screen #}
+{% block hero_content %}
+    <h1 class="display-4">My Quotes</h1>
+    <!-- Signed-in customer's email (current_user is the signed-in User from Flask-Login; its email matches their CustomerRecord) -->
+    <p class="lead mb-0 text-break">Signed in as {{ current_user.email }}</p>
+{% endblock %}
+
+
+{# Main container (supplied by the base template): Specific Page Content for the My Quotes page #}
+{% block page_content %}
+    <!-- Quote requests -->
+    <section class="mb-5">
+
+        <!-- Heading on the left, Log Out on the right: 8 + 4 = 12 on medium screens and up, stacked on phones -->
+        <div class="row align-items-center g-3 mb-4">
+            <div class="col-md-8">
+                <h2>Your Quote Requests</h2>
+                <p class="text-muted-lukelli mb-0">Select View Quote to see the full details, answer a
+                    question from Lukelli, or respond to an approved quote.</p>
+            </div>
+            <!-- text-md-end lines the button up on the right on medium screens and up -->
+            <div class="col-md-4 text-md-end">
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-primary">Log Out</a>
+            </div>
+        </div>
+
+
+        <!-- Quote table (table styles set in style.css under .customer-quotes-page;
+             table-responsive lets the table scroll sideways on phones instead of squeezing) -->
+        <div class="customer-quotes-page">
+            <div class="table-responsive customer-quotes-table">
+                <table class="table align-middle mb-0">
+                    <!-- Caption describes the table for screen readers (visually-hidden hides it on screen) -->
+                    <caption class="visually-hidden">Your quote requests and their current statuses</caption>
+                    <thead>
+                    <!-- table row 1-->
+                    <tr>
+                        <!-- table headers for each column-->
+                        <th scope="col">Quote</th>
+                        <th scope="col">Requested</th>
+                        <th scope="col">Project</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Details</th>
+                    </tr>
+                    </thead>
+                    <!-- CRUD - READ: one table row per quote in the quotes list sent by quoteStatus in app.py
+                         (only the signed-in customer's quotes, newest first); quote number uses th because it names the row;
+                         &middot; is the code for a middle dot; url_for passes the quote number to the quotePortal route
+                         (/quote-portal/<quote number>), so View Quote always opens the quote shown in that row -->
+                    <tbody>
+                    {% for each_quote in quotes %}
+                        <tr>
+                            <th scope="row" class="text-nowrap">Q-{{ each_quote['quote_request_id'] }}</th>
+                            <!-- Request date (strftime writes the saved date as text, e.g., October 18, 2026) -->
+                            <td class="text-nowrap">{{ each_quote['quote_request_date'].strftime('%B %d, %Y') }}</td>
+                            <!-- Project: the material and wall size saved with the quote in the QuoteRequest table -->
+                            <td>{{ each_quote['quote_materials'] }} &middot; {{ each_quote['quote_dimensions'] }}</td>
+                            <!-- Status label: quote_status_classes (sent by app.py) gives each status its color class,
+                                 the same colors used on the Quote Portal and the owner's Quote Dashboard
+                                 style.css: 6. Labels, Ratings, and Thumbnails (.status-label pill shape and status colors) -->
+                            <td><span
+                                    class="status-label {{ quote_status_classes[each_quote['quote_status']] }} text-nowrap">{{ each_quote['quote_status'] }}</span>
+                            </td>
+                            <td class="text-end"><a
+                                    href="{{ url_for('quotePortal', quote_request_id=each_quote['quote_request_id']) }}"
+                                    class="btn btn-outline-primary text-nowrap"
+                                    aria-label="View Quote Q-{{ each_quote['quote_request_id'] }}">View Quote</a></td>
+                        </tr>
+                    {% endfor %}
+                    <!-- Shown only when the signed-in customer has not submitted any quote requests yet -->
+                    {% if not quotes %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted-lukelli">You have not requested any quotes
+                                yet.
+                            </td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Link to start another quote request (cream panel set in style.css under .section-cream) -->
+    <section class="section-cream text-center">
+        <h2>Have Another Space in Mind?</h2>
+        <p class="text-muted-lukelli">Start a new request and receive a preliminary estimate right away.</p>
+        <a href="{{ url_for('quoteRequest') }}" class="btn btn-primary">Request a New Quote</a>
+    </section>
+{% endblock %}

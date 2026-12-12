@@ -1,0 +1,253 @@
+{% extends "base/admin-side_base.html" %}
+
+<!-- Merchandise Orders (admin-orders.html): extends the admin-side base template (admin-side_base.html),
+     which supplies the shared head, sidebar menu, main container, and Bootstrap links; this file only fills in
+     the tab title, the active Orders link, and the order dashboard and status report -->
+
+<!-- Tab title for this page -->
+{% block page_title %}Merchandise Orders | Lukelli Staff{% endblock %}
+
+<!-- Sidebar: fills in the Orders link's block with "active" to highlight it -->
+{% block orders_active %}active{% endblock %}
+
+<!-- Main content: page-specific content for Merchandise Orders (goes inside the cream panel from the base template) -->
+{% block page_content %}
+    <!-- Page heading: the same layout as every staff dashboard (title and short description on the left, today's date
+         on the right; 8 + 4 = 12 on medium screens and up, stacked on phones) -->
+    <div class="row align-items-end mb-4">
+        <div class="col-md-8">
+            <p class="eyebrow">Orders</p>
+            <h1>Merchandise Orders</h1>
+            <p class="text-muted-lukelli mb-0">Store orders, their payments, and their status.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <!-- Today's date (strftime writes it out, e.g., Thursday, Nov 12, 2026) -->
+            <p class="text-muted-lukelli mb-0">{{ today.strftime('%A, %b %d, %Y') }}</p>
+        </div>
+    </div>
+
+    <!-- Notifications box: one box at the top instead of a list of alerts (adminOrders in app.py works out every number here)
+         The rules are the same as before: a notification stays unresolved until the owner opens that order.
+         The pill and the box color show how urgent it is:
+           red    "3 new"          = new notifications since this user last opened the box
+           yellow "3 unresolved"   = they've been seen, but those orders haven't been opened yet
+           green  "All caught up"  = nothing left to do
+         View Notifications reloads the page with ?notifications=open, which shows the full list and marks them as seen -->
+    <section class="card notification-box notification-{{ notification_state }} mb-4"
+             aria-labelledby="notifications-heading">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2 id="notifications-heading" class="h5 mb-1">Notifications
+                    {% if notification_state == 'new' %}
+                        <span class="notification-count notification-count-new ms-2">{{ new_count }} new</span>
+                    {% elif notification_state == 'unresolved' %}
+                        <span class="notification-count notification-count-unresolved ms-2">{{ unresolved_count }} unresolved</span>
+                    {% else %}
+                        <span class="notification-count notification-count-clear ms-2">All caught up</span>
+                    {% endif %}
+                </h2>
+                <!-- One short line under the heading explaining what the count means -->
+                <p class="small text-muted-lukelli mb-0">
+                    {% if notification_state == 'new' %}
+                        {{ unresolved_count }} unresolved in total. Open the list to see what came in.
+                    {% elif notification_state == 'unresolved' %}
+                        Each one stays here until its order is opened.
+                    {% else %}
+                        No new orders or payments need your attention.
+                    {% endif %}
+                </p>
+            </div>
+            <!-- Show / hide the list (both are plain links, so no JavaScript is needed) -->
+            {% if show_notifications %}
+                <a href="{{ url_for('adminOrders') }}" class="btn btn-outline-primary">Hide Notifications</a>
+            {% elif unresolved_count > 0 %}
+                <a href="{{ url_for('adminOrders', notifications='open') }}" class="btn btn-primary">View
+                    Notifications</a>
+            {% endif %}
+        </div>
+
+        <!-- The full list, only after View Notifications is clicked: every unresolved notification, newest first,
+             each with its order link, customer, amount, and timestamp (no 5-item limit anymore, the list scrolls instead);
+             green left border for confirmed payments set in style.css under .alert-confirmed -->
+        {% if show_notifications %}
+            <div class="notification-list px-3 pb-3">
+                {% for each_note in notifications %}
+                    <div class="alert alert-lukelli {{ 'alert-confirmed' if each_note['confirmed'] else '' }} mb-2">
+                        <!-- New tag: this one came in since the last time the box was opened -->
+                        {% if each_note['is_new'] %}
+                            <span class="notification-count notification-count-new me-1">New</span>{% endif %}
+                        <strong>{{ each_note['title'] }}</strong> &middot; <a
+                            href="{{ url_for('adminOrderDetails', merchandise_order_id=each_note['order_id']) }}">M-{{ each_note['order_id'] }}</a>
+                        &middot; {{ each_note['customer'] }} &middot; {{ "${:,.2f}".format(each_note['amount']) }}
+                        <!-- Timestamp (strftime turns the date into text like "Sep 28, 2026, 08:14 PM") -->
+                        <small class="text-muted-lukelli d-block d-sm-inline">&middot; {{ each_note['time'].strftime('%b %d, %Y, %I:%M %p') }}</small>
+                    </div>
+                {% else %}
+                    <p class="text-muted-lukelli mb-0">No unresolved notifications.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Orders at a glance: the same three-card row as the Quote Dashboard, so both dashboards look alike
+         (each card: gold label, big number, and a short gray line explaining it). The monthly figures and the status counts
+         are worked out by the adminOrders route in app.py.
+         Layout: on wide screens the two figure cards take 3 columns each and the status card takes the other 6 (3 + 3 + 6 = 12);
+         on medium screens the figure cards sit side by side and the status card goes underneath; phones stack all three -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Orders This Month</p>
+                <p class="summary-figure">{{ orders_this_month }}</p>
+                <p class="text-muted-lukelli mb-0">{{ month_label }}</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Sales This Month</p>
+                <p class="summary-figure">{{ "${:,.2f}".format(sales_this_month) }}</p>
+                <p class="text-muted-lukelli mb-0">Payment Confirmed orders</p>
+            </div>
+        </div>
+        <!-- Status links (same as Quotes by Status): each one shows a status with its count; clicking one reloads the page
+             with ?status=..., which the adminOrders route already uses to filter the report below.
+             The applied status gets .status-link-active (a dark outline in style.css) -->
+        <div class="col-xl-6">
+            <div class="card p-3 h-100">
+                <p class="eyebrow">Orders by Status</p>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <a href="{{ url_for('adminOrders') }}"
+                       class="status-label status-link status-all {{ 'status-link-active' if not status_filter else '' }}">All
+                        &middot; {{ order_rows|length }}</a>
+                    {% for each_status, each_class in order_status_classes.items() %}
+                        <a href="{{ url_for('adminOrders', status=each_status) }}"
+                           class="status-label status-link {{ each_class }} {{ 'status-link-active' if each_status == status_filter else '' }}">{{ each_status }}
+                            &middot; {{ order_status_counts[each_status] }}</a>
+                    {% endfor %}
+                </div>
+                <p class="text-muted-lukelli mb-0 mt-auto">Select a status to filter the report below</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Merchandise Status Report (pulled from MerchandiseOrder and CustomerRecord tables) -->
+    <div class="card mb-4" id="order-report">
+        <!-- Report heading with the report-wide buttons on the right (Export CSV and Print act on the whole table,
+             so they sit with the title instead of being squeezed in with the filter buttons) -->
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h5 mb-0">Merchandise Status Report</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <!-- form="order-filters" lets this button send the filter form below even though it sits outside it;
+                     export=csv tells the adminOrders route to download the filtered table as a CSV file -->
+                <button type="submit" form="order-filters" name="export" value="csv" class="btn btn-outline-primary">
+                    Export CSV
+                </button>
+                <!-- onclick="window.print()" opens the browser's print window, the same as Print Receipt on the confirmation pages -->
+                <button type="button" class="btn btn-outline-primary" onclick="window.print()">Print</button>
+            </div>
+        </div>
+
+        <!-- Search and filters: on wide screens everything fits on one row (Order ID 3 + Status 2 + Date 3 + buttons 4 = 12 columns,
+             so the two buttons get enough room to stay on one line); on medium screens it's two rows of two, and phones stack them -->
+        <form action="{{ url_for('adminOrders') }}" method="get" id="order-filters" class="row g-3 align-items-end p-3">
+            <!-- Order ID search (Jinja keeps the typed ID in the box after Apply Filters; the adminOrders route reads it with
+                 request.args.get and keeps only the orders whose number contains it, e.g., 2087 or M-2087) -->
+            <div class="col-md-6 col-xl-3">
+                <label for="order-search" class="form-label">Order ID</label>
+                <input type="search" id="order-search" name="order_id" class="form-control" placeholder="e.g. M-2087"
+                       value="{{ order_search }}">
+            </div>
+            <!-- Status and date filters ("selected" marks the choice that was applied, so it stays visible after the page reloads) -->
+            <div class="col-md-6 col-xl-2">
+                <label for="status-filter" class="form-label">Status</label>
+                <select id="status-filter" name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="Order Received" {% if status_filter == 'Order Received' %}selected{% endif %}>Order
+                        Received
+                    </option>
+                    <option value="Payment Confirmed" {% if status_filter == 'Payment Confirmed' %}selected{% endif %}>
+                        Payment Confirmed
+                    </option>
+                </select>
+            </div>
+            <!-- Date filter: one option for each month that has orders (months from the adminOrders route) -->
+            <div class="col-md-6 col-xl-3">
+                <label for="date-filter" class="form-label">Date</label>
+                <select id="date-filter" name="period" class="form-select">
+                    <option value="">All dates</option>
+                    {% for each_month in months %}
+                        <option value="{{ each_month['value'] }}"
+                                {% if each_month['value'] == period %}selected{% endif %}>{{ each_month['label'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Apply Filters (main action, filled button) and Clear Filters (opens the page with no filters), side by side
+                 and the same width (flex-fill); text-nowrap keeps each label on one line so the buttons never get squished -->
+            <div class="col-md-6 col-xl-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill text-nowrap">Apply Filters</button>
+                <a href="{{ url_for('adminOrders') }}" class="btn btn-outline-primary flex-fill text-nowrap">Clear
+                    Filters</a>
+            </div>
+        </form>
+
+        <!-- Number of orders in the table out of every order (|length counts the orders in a list, same as the Quote Dashboard) -->
+        <p class="px-3 text-muted-lukelli">Showing {{ report_rows|length }} of {{ order_rows|length }} orders (newest
+            first).
+            Select an order number to view its details.</p>
+
+        <!-- Order list -->
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th class="text-end">Total</th>
+                    <th>Payment</th>
+                    <th>Order Status</th>
+                </tr>
+                </thead>
+                <!-- One row per order that matches the filters (report_rows from the adminOrders route; every order when no filter is used), newest first;
+                     each order number opens that order's Order Details page -->
+                <tbody>
+                {% for each_row in report_rows %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('adminOrderDetails', merchandise_order_id=each_row['order']['merchandise_order_id']) }}">M-{{ each_row['order']['merchandise_order_id'] }}</a>
+                        </td>
+                        <!-- Order date written out as a short date (e.g., Sep 28) -->
+                        <td>{{ each_row['order']['merch_order_date'].strftime('%b %d') }}</td>
+                        <td>{{ each_row['customer']['customer_f_name'] }} {{ each_row['customer']['customer_l_name'] }}</td>
+                        <!-- Items: each product in the order with its quantity, one per line -->
+                        <td>
+                            {% for each_item, each_product in each_row['items'] %}
+                                {{ each_product['merch_product_name'] }} &times; {{ each_item['order_quantity'] }}<br>
+                            {% endfor %}
+                        </td>
+                        <!-- Total and payment status from the order's payment; a dash and "None" if the order has no payment yet -->
+                        {% if each_row['payment'] %}
+                            <td class="text-end">{{ "${:,.2f}".format(each_row['payment']['payment_amount']) }}</td>
+                            <td>{{ each_row['payment']['payment_status'] }}</td>
+                        {% else %}
+                            <td class="text-end">&mdash;</td>
+                            <td>None</td>
+                        {% endif %}
+                        <!-- Order status label: green for Payment Confirmed, amber for Order Received (set in style.css) -->
+                        <td><span
+                                class="status-label {{ 'status-payment-confirmed' if each_row['order']['merch_order_status'] == 'Payment Confirmed' else 'status-order-received' }}">{{ each_row['order']['merch_order_status'] }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <!-- Shown only when no order matches the filters (colspan="7" stretches the message across all 7 columns) -->
+                {% if not report_rows %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted-lukelli py-4">No orders match these filters.</td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

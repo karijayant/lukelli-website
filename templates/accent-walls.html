@@ -1,0 +1,317 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Accent Walls Summary (accent-walls.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the accent walls page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Accent Walls link, hero class, heading, and subtitle, and service content: service overview, design patterns,
+     materials, project gallery, pricing factors, and the Start Your Quote button)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Custom Accent Walls | Your Space, Our Touch{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Accent Walls
+     dropdown's block with "active", a CSS class that style.css colors gold, so visitors can see they are in the Accent Walls section -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     hero_class: adds the hero-photo class to the base template's banner (kept from the original page; style.css does not
+     have a hero-photo rule yet, so the banner currently shows the same photo as the other customer pages) -->
+{% block hero_class %}hero-photo{% endblock %}
+<!-- page_head: the large title in the banner (goes inside the base's <h1>) -->
+{% block page_head %}Custom Accent Walls{% endblock %}
+<!-- hero_subtitle: the smaller line under the title (goes inside the base's <p class="lead mb-0">) -->
+{% block hero_subtitle %}Made-to-order parametric accent walls, designed around your space{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Accent Walls page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- Service overview (matches the "Our Service" dropdown link; sample details until the ChatbotKnowledgeBase table is connected)
+         One centered column: 8 of 12 columns wide on large screens, full width on smaller screens
+         (justify-content-center centers the column in the row; text-center centers the text)
+         Bootstrap: Grid (row, justify-content-center, col-lg-8) + Text (text-center) (no custom styling) -->
+    <section class="mb-5">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-8">
+                <h2>Our Service</h2>
+                <!-- The banner already says each wall is designed around your space, so this paragraph covers how it's made -->
+                <p class="mb-0">Every wall is precision-cut with computer numerical control (CNC) technology, finished
+                    by hand,
+                    and installed by Luka for homes and businesses throughout the Washington, D.C., Maryland, and
+                    Virginia area.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- DESIGN PATTERNS (the four wall patterns customers can choose; each pattern is a Bootstrap card with a photo on top and its name below)
+         One card per row on phones, two on small screens (6 + 6 = 12), four on large screens (3 + 3 + 3 + 3 = 12);
+         h-100 keeps the cards the same height; photos share the 4:3 shape set in style.css under .card-img-top
+         Bootstrap: Grid (row, g-4, col-sm-6, col-lg-3) + Cards (card, card-img-top, card-body, card-title) + Sizing (h-100)
+         style.css: 5. Cards (white box, tan border, walnut titles), 14. Store and Product Photos (.card-img-top 4:3 shape) -->
+    <section class="mb-5">
+        <h2 class="text-center mb-2">Design Patterns</h2>
+        <!-- Note under the heading, matching the Materials section's subtitle style
+             Bootstrap: Text (text-center) + Spacing (mb-4) | style.css: 2. General Text, Links, and Panels (.text-muted-lukelli) -->
+        <p class="text-center text-muted-lukelli mb-4">Each pattern is cut to fit your wall.</p>
+        <div class="row g-4">
+
+            <!-- Pattern card 1: Linear Fin -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/projects/white-wave-wall-office.jpg') }}"
+                         alt="Linear Fin accent wall in an office" class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="card-title h5">Linear Fin</h3>
+                        <!-- Price adjustment from Pricing Rules (pattern_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ pattern_adjustments.get('Linear Fin', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pattern card 2: Waveform -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/projects/waveform-home-office.jpg') }}"
+                         alt="Waveform accent wall in a home office" class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="card-title h5">Waveform</h3>
+                        <!-- Price adjustment from Pricing Rules (pattern_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ pattern_adjustments.get('Waveform', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pattern card 3: Ripple -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/projects/ripple-home-office.jpg') }}"
+                         alt="Ripple accent wall in a home office"
+                         class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="card-title h5">Ripple</h3>
+                        <!-- Price adjustment from Pricing Rules (pattern_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ pattern_adjustments.get('Ripple', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pattern card 4: Faceted -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/projects/faceted-studio-wall.jpg') }}"
+                         alt="Faceted accent wall in a recording studio" class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="card-title h5">Faceted</h3>
+                        <!-- Price adjustment from Pricing Rules (pattern_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ pattern_adjustments.get('Faceted', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- closes the design patterns row -->
+    </section>
+
+    <!-- MATERIALS (the six finishes customers can choose; same card layout as the design patterns, with smaller names)
+                  Two cards per row on phones (6 + 6 = 12), three on tablets (4 + 4 + 4 = 12), and all six in one row on large
+         screens (2 x 6 = 12), so the finish swatches show smaller than the design pattern photos above;
+         Every finish now has its own photo (Blue uses blue.jpg; Custom uses a design sketch, since every custom wall is different)
+          Bootstrap: Grid (col-6, col-md-4, col-lg-2) + Typography (h6) + Text (text-center); same card classes and style.css sections as Design Patterns -->
+    <section class="mb-5">
+        <h2 class="text-center mb-2">Materials</h2>
+        <!-- Note under the heading: explains that a material is only the finish (color and texture), separate from the design pattern (shape)
+             Bootstrap: Text (text-center) + Spacing (mb-4) | style.css: 2. General Text, Links, and Panels (.text-muted-lukelli gray text) -->
+        <p class="text-center text-muted-lukelli mb-4">Photos show the finish only. Any material works with any
+            pattern.</p>
+        <div class="row g-4 text-center">
+
+            <!-- Material card 1: Natural Wood -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/materials/natural-wood.jpg') }}"
+                         alt="Close-up of the natural wood finish"
+                         class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">Natural Wood</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('Natural Wood', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material card 2: Stained Wood -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/materials/stained-wood.jpg') }}"
+                         alt="Close-up of the stained wood finish"
+                         class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">Stained Wood</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('Stained Wood', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material card 3: Black -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/materials/black.jpg') }}"
+                         alt="Close-up of the black wood finish"
+                         class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">Black</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('Black', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material card 4: White -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/materials/white.jpg') }}"
+                         alt="Close-up of the white finish"
+                         class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">White</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('White', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material card 5: Blue -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/materials/blue.jpg') }}"
+                         alt="Close-up of the blue finish" class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">Blue</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('Blue', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material card 6: Custom (design sketch photo) -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <img src="{{ url_for('static', filename='images/projects/custom-design-sketch.jpg') }}"
+                         alt="Sketch of a custom accent wall design" class="card-img-top">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">Custom</h3>
+                        <!-- Price adjustment from Pricing Rules (material_adjustments in the accentWalls route) -->
+                        <p class="small text-muted-lukelli mb-0">{{ material_adjustments.get('Custom', '') }}</p>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- closes the materials row -->
+    </section>
+
+    <!-- PROJECT GALLERY (photos of completed Lukelli walls, each with a short caption underneath)
+         One photo per row on phones, two on medium screens (6 + 6 = 12), three on large screens (4 + 4 + 4 = 12);
+         figure groups each photo with its caption (figcaption); photos share the 4:3 shape set in style.css under .gallery-photo
+         HTML: <figure> and <figcaption> elements (not Bootstrap)
+         Bootstrap: Grid (row, g-4, col-md-6, col-lg-4) + Images (img-fluid) + Typography (small)
+         style.css: 2. General Text, Links, and Panels (.img-fluid rounded corners, .text-muted-lukelli caption color),
+                    14. Store and Product Photos (.gallery-photo 4:3 shape) -->
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Project Gallery</h2>
+        <div class="row g-4">
+
+            <!-- Gallery photo 1: Ripple Home Office -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/ripple-home-office.jpg') }}"
+                         alt="Ripple accent wall behind a home office desk" class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">Ripple Home Office</figcaption>
+                </figure>
+            </div>
+
+            <!-- Gallery photo 2: Waveform Home Office -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/waveform-home-office.jpg') }}"
+                         alt="Waveform accent wall behind a built-in desk" class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">Waveform Home Office</figcaption>
+                </figure>
+            </div>
+
+            <!-- Gallery photo 3: Waveform Media Wall -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/waveform-tv-wall.jpg') }}"
+                         alt="Waveform accent wall framing a television with blue lighting"
+                         class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">Waveform Media Wall</figcaption>
+                </figure>
+            </div>
+
+            <!-- Gallery photo 4: Ripple Game Room (red lighting) -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/ripple-game-room.jpg') }}"
+                         alt="Ripple accent wall in a game room with red lighting" class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">Ripple Game Room</figcaption>
+                </figure>
+            </div>
+
+            <!-- Gallery photo 5: White Wave Office Wall -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/white-wave-wall-office-person.jpg') }}"
+                         alt="White wave accent wall in an office with a person working in front of it"
+                         class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">White Wave Office Wall</figcaption>
+                </figure>
+            </div>
+
+            <!-- Gallery photo 6: White Wave Office Wall (close-up) -->
+            <div class="col-md-6 col-lg-4">
+                <figure class="mb-0">
+                    <img src="{{ url_for('static', filename='images/projects/white-wave-wall-detail.jpg') }}"
+                         alt="Close-up of the white wave accent wall showing the depth of its fins"
+                         class="img-fluid gallery-photo">
+                    <figcaption class="text-muted-lukelli small mt-2">White Wave Office Wall (Detail)</figcaption>
+                </figure>
+            </div>
+
+        </div> <!-- closes the project gallery row -->
+    </section>
+
+    <!-- Pricing factors (the four things that affect a quote, shown in a cream panel set in style.css under .section-cream)
+     One centered column: 8 of 12 columns wide on large screens, full width on smaller screens
+     The heading, list, and note are centered; the list is only as wide as its longest line (d-inline-block) so it
+     sits centered under the heading, while its bullets stay lined up on the left (text-start)
+     Bootstrap: Grid (row, justify-content-center, col-lg-8) + Text (text-center, text-start) + Display (d-inline-block)
+     | style.css: 2. General Text, Links, and Panels (.section-cream) -->
+    <section class="section-cream mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <h2>What Affects Pricing?</h2>
+                <ul class="d-inline-block text-start">
+                    <li><strong>Dimensions:</strong> the width and height of your wall</li>
+                    <li><strong>Material:</strong> the finish you choose</li>
+                    <li><strong>Design:</strong> the pattern you choose</li>
+                    <li><strong>Location:</strong> a travel factor for sites more than 30 miles from our Bethesda studio
+                        {% if travel_percent %}(adds {{ travel_percent }}%){% endif %}
+                    </li>
+                </ul>
+                <!-- Typical range (SOW) and the current base rate from Pricing Rules (base_rule is None if there is no Dimension rule) -->
+                <p>Most projects range from about $3,000 to $10,000{% if base_rule %}, with pricing starting at
+                    {{ "$%.2f"|format(base_rule['pricing_rule_rate']) }} per square foot{% endif %}.</p>
+                <p class="mb-0">Tell us about your wall to receive a preliminary estimate, which Lukelli reviews
+                    before issuing your final quote.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Start Your Quote button (links to the first page of the quote request process; btn-lg makes it a larger walnut button)
+         Bootstrap: Buttons (btn, btn-primary, btn-lg) | style.css: 3. Buttons (.btn-primary walnut fill, darker hover) -->
+    <div class="text-center">
+        <a href="{{ url_for('quoteRequest') }}" class="btn btn-primary btn-lg">Start Your Quote</a>
+    </div>
+{% endblock %}

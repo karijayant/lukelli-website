@@ -1,0 +1,262 @@
+{% extends "base/admin-side_base.html" %}
+
+<!-- Manage Products (manage-products.html): applies the DRY principle by extending the admin-side base template (admin-side_base.html),
+     which supplies the shared head, sidebar menu, main container, and Bootstrap links; this file only fills in
+     the page's own blocks with page-specific information (tab title, active Inventory link, product list, and remove popups)
+     This page is the owner's side of the CRUD demonstration for the MerchandiseInventoryRecord entity:
+     Create (+ Add Product), Read (product list), Update (stock Save, store status Save, and Edit), and Delete (Remove)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Manage Products | Lukelli Staff{% endblock %}
+
+<!-- Sidebar Section: all sidebar links come from the admin-side base template; this block fills in the Inventory link's block
+     with "active" so style.css highlights it, showing staff they are on the Inventory page -->
+{% block inventory_active %}active{% endblock %}
+
+<!-- Main content: Specific Page Content for Manage Products
+     (everything between page_content and endblock is placed inside the base template's cream panel) -->
+{% block page_content %}
+
+    <!-- Page heading (uneven columns: 8 + 4 = 12 on medium screens and up, stacked on phones; align-items-end lines the
+         Add Product button up with the bottom of the heading text; mb-4 adds space below the heading row)
+         Bootstrap: Grid (row, col-md-8, col-md-4) + Flex (align-items-end) + Spacing (mb-4)
+         style.css: 2. General Text, Links, and Panels (.eyebrow small gold label, .text-muted-lukelli gray text) -->
+    <div class="row align-items-end mb-4">
+        <div class="col-md-8">
+            <p class="eyebrow">Inventory</p>
+            <h1>Manage Products</h1>
+            <p class="text-muted-lukelli mb-0">Update stock as pieces are built, damaged, or returned. Paid orders
+                reduce stock automatically.</p>
+        </div>
+        <!-- Add Product button (right-aligned on medium screens and up with text-md-end; mt-3 adds space above it only when stacked on phones)
+             Bootstrap: Text (text-md-end) + Spacing (mt-3, mt-md-0) + Buttons (btn, btn-primary)
+             style.css: 3. Buttons (.btn-primary solid walnut)
+             button is accessible only by owner -->
+        {% if current_user.role == 'OWNER' %}
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <!-- CRUD - CREATE: url_for('addProduct') builds the link to the addProduct route in app.py (/edit-product),
+                     which shows the empty Add Product form -->
+                <a href="{{ url_for('addProduct') }}" class="btn btn-primary">+ Add Product</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Product list (pulled from the MerchandiseInventoryRecord table through the products variable sent by manageProducts in app.py;
+         table-responsive adds a sideways scroll bar on narrow screens instead of squeezing the columns; align-middle centers
+         each cell's content vertically; mb-0 removes the table's bottom margin inside the card)
+         Bootstrap: Cards (card) + Tables (table, table-responsive) + Vertical alignment (align-middle) + Spacing (mb-0)
+         style.css: 5. Cards (white box, tan border), 8. Tables (.admin-table gray all-caps column headings on a cream strip) -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <!-- Column headings (thead = table heading row; th = heading cell; text-end right-aligns the number columns)
+                     Bootstrap: Text (text-end) -->
+                <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Price</th>
+                    <th>Stock</th>
+                    <th class="text-end">Units Sold</th>
+                    <th>Store Status</th>
+                    <th>Flag</th>
+                    {% if current_user.role == 'OWNER' %}
+                        <th class="text-end">Actions</th>
+                    {% endif %}
+                </tr>
+                </thead>
+                <!-- Table body (tbody = the data rows) -->
+                <tbody>
+                <!-- CRUD - READ: the for loop builds one table row for each product in the products list from app.py
+                     (each_product['column_name'] reads that product's value from its MerchandiseInventoryRecord row, e.g., each_product['merch_price']) -->
+                {% for each_product in products %}
+                    <tr>
+                        <!-- Photo, name, and type (d-flex places the photo and text side by side; align-items-center centers them vertically)
+                             Bootstrap: Flex (d-flex, align-items-center) + Spacing (me-3 = space to the right of the photo)
+                             style.css: 6. Labels, Ratings, and Thumbnails (.product-thumb small square photo) -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <!-- Photo only shows if the product has a saved file name (merch_product_photo is empty when no photo was uploaded);
+                                     url_for('static', filename=...) builds the path to static/images/products/ plus the saved file name -->
+                                {% if each_product['merch_product_photo'] %}
+                                    <img src="{{ url_for('static', filename='images/products/' + each_product['merch_product_photo']) }}"
+                                         alt="{{ each_product['merch_product_name'] }}" class="product-thumb me-3">
+                                {% endif %}
+                                <div>
+                                    <!-- Product name: Active products link to their customer product page, so staff can see exactly what customers see;
+                                             url_for passes this product's number to the productDetails route (e.g., /product/2) so the link opens this product.
+                                             Discontinued products show the name without a link, because their product page is hidden from customers
+                                             and would send the visitor back to the store -->
+                                    {% if each_product['merch_product_status'] == 'Active' %}
+                                        <a href="{{ url_for('productDetails', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"><strong>{{ each_product['merch_product_name'] }}</strong></a>
+                                        <br>
+                                    {% else %}
+                                        <strong>{{ each_product['merch_product_name'] }}</strong><br>
+                                    {% endif %}
+                                    <!-- Product type in smaller gray text (style.css: 2. General Text, Links, and Panels (.text-muted-lukelli)) -->
+                                    <small class="text-muted-lukelli">{{ each_product['merch_product_type'] }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <!-- Price: Jinja's format filter shows the stored number as dollars with 2 decimals ("$%.2f" turns 129.9 into $129.90) -->
+                        <td class="text-end">{{ "${:,.2f}".format(each_product['merch_price']) }}</td>
+                        <td>
+                            <!-- CRUD - UPDATE (stock): each row has its own small form that sends the new stock to manageProducts in app.py
+                                 (method="post" because it changes data; the hidden merch_inventory_record_id tells Flask which product to update)
+                                 d-flex gap-2 places the number field and Save button side by side with a small gap
+                                 Bootstrap: Flex (d-flex) + Gap (gap-2) + Forms (form-control) + Buttons (btn, btn-outline-primary)
+                                 style.css: 4. Forms (tan border, gold focus), 8. Tables (.stock-input narrow number field), 3. Buttons (.btn-outline-primary walnut outline)
+                                  save button is only accessible to owners, but employees can still see current stock quantity-->
+                            {% if current_user.role == 'OWNER' %}
+                                <form action="{{ url_for('manageProducts') }}" method="post" class="d-flex gap-2">
+                                    <!-- Hidden field: not shown on the page, but sent with the form so app.py knows which product this row is -->
+                                    <input type="hidden" name="merch_inventory_record_id"
+                                           value="{{ each_product['merch_inventory_record_id'] }}">
+                                    <!-- Hidden action field: tells manageProducts in app.py that this is the stock form (not the store status form) -->
+                                    <input type="hidden" name="action" value="update_stock">
+                                    <!-- Label for screen readers only (visually-hidden keeps it off the screen but readable by assistive technology);
+                                         for= matches the input's id, and the id includes the product's number so every row's id is unique
+                                         Bootstrap: Visually hidden (visually-hidden) -->
+                                    <label for="stock-{{ each_product['merch_inventory_record_id'] }}"
+                                           class="visually-hidden">Stock
+                                        for {{ each_product['merch_product_name'] }}</label>
+                                    <!-- Stock field pre-filled with the saved stock; name="merch_stock_quantity" matches the column app.py updates;
+                                         min, max, step, and required make the browser block negative, decimal, or empty values before sending -->
+                                    <input type="number" id="stock-{{ each_product['merch_inventory_record_id'] }}"
+                                           name="merch_stock_quantity" class="form-control stock-input"
+                                           value="{{ each_product['merch_stock_quantity'] }}" min="0" max="999" step="1"
+                                           required>
+                                    <button type="submit" class="btn btn-outline-primary">Save</button>
+                                </form>
+                            {% else %}
+                                {{ each_product['merch_stock_quantity'] }}
+                            {% endif %}
+                        </td>
+                        <!-- Units sold: total quantity of this product on Payment Confirmed orders, added up from the MerchandiseOrderItem table
+                             by manageProducts in app.py; units_sold[...] looks up this product's total by its product number -->
+                        <td class="text-end">{{ units_sold[each_product['merch_inventory_record_id']] }}</td>
+                        <!-- Store status: whether customers can shop for this product, kept separate from stock, so an Active product with 0 stock
+                             stays in the store as Sold out, while a Discontinued product is hidden from the store but kept for past orders -->
+                        <td>
+                            <!-- CRUD - UPDATE (store status): each row has its own small form that sends the new status to manageProducts in app.py
+                                 (method="post" because it changes data; built the same way as the stock form in the Stock column)
+                                 d-flex gap-2 places the dropdown and Save button side by side with a small gap
+                                 Bootstrap: Flex (d-flex) + Gap (gap-2) + Forms (form-select) + Buttons (btn, btn-outline-primary)
+                                 style.css: 4. Forms (tan border, gold focus), 8. Tables (.status-select narrow dropdown), 3. Buttons (.btn-outline-primary walnut outline)
+                                 the dropdown is only accessible to owners, but employees can still see each product's current store status -->
+                            {% if current_user.role == 'OWNER' %}
+                                <form action="{{ url_for('manageProducts') }}" method="post" class="d-flex gap-2">
+                                    <!-- Hidden field: not shown on the page, but sent with the form so app.py knows which product this row is -->
+                                    <input type="hidden" name="merch_inventory_record_id"
+                                           value="{{ each_product['merch_inventory_record_id'] }}">
+                                    <!-- Hidden action field: tells manageProducts in app.py that this is the store status form (not the stock form) -->
+                                    <input type="hidden" name="action" value="update_status">
+                                    <!-- Label for screen readers only (visually-hidden keeps it off the screen but readable by assistive technology);
+                                         for= matches the dropdown's id, and the id includes the product's number so every row's id is unique
+                                         Bootstrap: Visually hidden (visually-hidden) -->
+                                    <label for="status-{{ each_product['merch_inventory_record_id'] }}"
+                                           class="visually-hidden">Store status
+                                        for {{ each_product['merch_product_name'] }}</label>
+                                    <!-- Store status dropdown; name="merch_product_status" matches the column app.py updates;
+                                         the inline if adds 'selected' to the product's saved status, so the dropdown opens on its current value -->
+                                    <select id="status-{{ each_product['merch_inventory_record_id'] }}"
+                                            name="merch_product_status" class="form-select status-select">
+                                        <option value="Active" {{ 'selected' if each_product['merch_product_status'] == 'Active' else '' }}>
+                                            Active
+                                        </option>
+                                        <option value="Discontinued" {{ 'selected' if each_product['merch_product_status'] == 'Discontinued' else '' }}>
+                                            Discontinued
+                                        </option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-primary">Save</button>
+                                </form>
+                            {% else %}
+                                <!-- Employees see the store status as a read-only label instead of a dropdown (the inline if picks the color:
+                                     green for Active, gray for Discontinued)
+                                     style.css: 6. Labels, Ratings, and Thumbnails (.stock-label pill shape, .stock-in green, .stock-out gray) -->
+                                <span class="stock-label {{ 'stock-in' if each_product['merch_product_status'] == 'Active' else 'stock-out' }}">
+                                    {{ each_product['merch_product_status'] }}</span>
+                            {% endif %}
+                        </td>
+                        <!-- Stock flag: the if/elif/else picks one label from the saved stock (0 = sold out, 1 or 2 = low stock, 3 or more = in stock)
+                             style.css: 6. Labels, Ratings, and Thumbnails (.stock-label pill shape, .stock-out gray, .stock-low orange, .stock-in green) -->
+                        <td>
+                            {% if each_product['merch_stock_quantity'] == 0 %}
+                                <span class="stock-label stock-out">Sold out</span>
+                            {% elif each_product['merch_stock_quantity'] <= 2 %}
+                                <span class="stock-label stock-low">Low stock</span>
+                            {% else %}
+                                <span class="stock-label stock-in">In stock</span>
+                            {% endif %}
+                        </td>
+                        <!-- Actions (text-nowrap keeps Edit and Remove on one line)
+                             Bootstrap: Text (text-end, text-nowrap)
+                             style.css: 22. Admin Tables and Actions (.admin-action plain bold text, .admin-action-remove red-brown) -->
+                        {% if current_user.role == 'OWNER' %}
+                            <td class="text-end text-nowrap">
+                                <!-- edit access button only available for owner user type -->
+
+                                <!-- CRUD - UPDATE: Edit opens this product's filled-in form; url_for passes this product's number to the
+                                     editProduct route (/edit-product/<int:merch_inventory_record_id>), which looks up that one product to edit -->
+                                <a href="{{ url_for('editProduct', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"
+                                   class="admin-action">Edit</a>
+                                <!-- CRUD - DELETE: Remove does not delete right away; data-bs-toggle="modal" opens the confirmation popup below,
+                                     and data-bs-target points to that popup's id (which includes this product's number)
+                                     Bootstrap: Modal (data-bs-toggle, data-bs-target; requires the Bootstrap JS in the base template) -->
+                                <button type="button" class="admin-action admin-action-remove" data-bs-toggle="modal"
+                                        data-bs-target="#removeProductModal{{ each_product['merch_inventory_record_id'] }}">
+                                    Remove
+                                </button>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- CRUD - DELETE: one confirmation popup for each product (kept outside the table because a popup cannot sit inside a table row)
+         modal fade = hidden popup that fades in when Remove is clicked; tabindex="-1" lets the popup take keyboard focus;
+         role="dialog" is needed to pass W3C validation; aria-labelledby points screen readers to the popup's heading;
+         aria-hidden="true" hides the popup from screen readers until it opens
+         Bootstrap: Modal (modal, fade, modal-dialog, modal-content, modal-header, modal-title, modal-body, modal-footer)
+                    + Close button (btn-close) + Buttons (btn-outline-primary, btn-danger) (no custom styling) -->
+    {% if current_user.role == 'OWNER' %}
+        {% for each_product in products %}
+            <div class="modal fade" id="removeProductModal{{ each_product['merch_inventory_record_id'] }}" tabindex="-1"
+                 role="dialog" aria-labelledby="removeProductTitle{{ each_product['merch_inventory_record_id'] }}"
+                 aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <!-- Popup heading with the product's name, and an X button (data-bs-dismiss="modal" closes the popup) -->
+                        <div class="modal-header">
+                            <h2 class="modal-title h5"
+                                id="removeProductTitle{{ each_product['merch_inventory_record_id'] }}">
+                                Remove {{ each_product['merch_product_name'] }}?</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <!-- Warning text: explains the difference between deleting and discontinuing before the owner confirms;
+                             deleteProduct in app.py only deletes products with no past orders, so order records keep identifying what was purchased -->
+                        <div class="modal-body">
+                            <p>This permanently deletes the product from inventory records and cannot be undone.</p>
+                            <p class="mb-0">Products that appear on past orders cannot be removed. To take one off the
+                                store
+                                while keeping order history, set its Store Status to Discontinued instead.</p>
+                        </div>
+                        <!-- Cancel closes the popup without deleting; Remove Product sends a POST form to deleteProduct in app.py
+                             (POST instead of a plain link, so a product is only deleted after the owner confirms here) -->
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel
+                            </button>
+                            <form action="{{ url_for('deleteProduct', merch_inventory_record_id=each_product['merch_inventory_record_id']) }}"
+                                  method="post">
+                                <button type="submit" class="btn btn-danger">Remove Product</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

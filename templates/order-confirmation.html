@@ -1,0 +1,286 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Order Confirmation Summary (order-confirmation.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the order confirmation page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Cart link, hero class, heading, and subtitle, and receipt content: printed receipt title, next steps,
+     order progress tracker, order receipt, Print Receipt and Continue Shopping buttons, shipping details, and Leave a Review card)
+     Page order puts the customer's next steps first: What Happens Next, then the progress tracker, then the receipt, shipping details, and Leave a Review card
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Order Confirmation | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Cart link's block
+     with "active", a CSS class that style.css colors gold, because this page ends the cart and checkout process -->
+{% block cart_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (walnut background set in style.css under .hero-section)
+     hero_class: adds d-print-none to the base template's banner, hiding it when printing because printers skip
+     background colors, which would leave white text on white paper
+     Bootstrap: Display (d-print-none) -->
+{% block hero_class %}d-print-none{% endblock %}
+<!-- page_head: the large title in the banner (goes inside the base's <h1>) -->
+{% block page_head %}Thank You for Your Order!{% endblock %}
+<!-- hero_subtitle: the smaller line under the title (goes inside the base's <p class="lead mb-0">) -->
+{% block hero_subtitle %}Your pieces are being prepared to ship{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Order Confirmation page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- Printed receipt title (d-none hides it on screen; d-print-block shows it only when printing)
+         Bootstrap: Display (d-none, d-print-block) + Typography (h3) (no custom styling) -->
+    <p class="d-none d-print-block h3 mb-4">Lukelli &middot; Order Receipt for
+        M-{{ order['merchandise_order_id'] }}</p>
+
+    <!-- Receipt content (quote portal styles set in style.css under .quote-portal, reused for the order)
+         style.css: 17. Quote Portal (shared by the quote portal, quote decision, deposit confirmation, order confirmation, and quote clarify pages) -->
+    <div class="quote-portal">
+
+        <!-- WHAT HAPPENS NEXT comes first (right under the banner), because the customer's next step matters more than the
+             receipt details they can look back on later (gold border set in style.css under .portal-clarification)
+             Bootstrap: Cards (card) | style.css: 17. Quote Portal (.portal-clarification gold border, cream heading strip) -->
+        <section class="card portal-clarification mb-5" aria-labelledby="nextTitle">
+            <div class="portal-card-heading p-4">
+                <p class="eyebrow">What Happens Next</p>
+                <h2 class="h4 mb-0" id="nextTitle">From Our Studio to Your Door</h2>
+            </div>
+            <div class="p-4">
+                <!-- Ordered list because the steps happen in this order; each step is a column on the Bootstrap grid:
+                     three equal columns (4 + 4 + 4 = 12) on medium screens and up, stacked on phones;
+                     list-unstyled hides the list numbers because each step shows its own numbered circle
+                     Bootstrap: Grid (row, g-4, col-md-4) + Lists (list-unstyled)
+                     style.css: 17. Quote Portal (.next-step-number walnut numbered circle) -->
+                <ol class="row g-4 list-unstyled mb-0">
+                    <!-- Step 1 (numbered walnut circle set in style.css under .next-step-number) -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">1</span>
+                        <h3 class="h5 mt-3">We'll pack it</h3>
+                        <p class="mb-0">Your pieces are carefully packed in our Bethesda studio.</p>
+                    </li>
+                    <!-- Step 2 -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">2</span>
+                        <h3 class="h5 mt-3">The carrier ships it</h3>
+                        <p class="mb-0">The third-party carrier will email your tracking information directly.</p>
+                    </li>
+                    <!-- Step 3 -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">3</span>
+                        <h3 class="h5 mt-3">You enjoy it</h3>
+                        <p class="mb-0">Once your order arrives, we would love to hear what you think.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ORDER PROGRESS TRACKER, second (every step is complete once the payment is confirmed)
+             Ordered list on the grid: three equal columns (4 + 4 + 4 = 12) on small screens and up, stacked on phones;
+             &#10003; is the HTML code for a check mark (aria-hidden stops screen readers from reading the symbol,
+             and the visually-hidden text says "completed" instead)
+             Bootstrap: Grid (row, g-3, col-sm-4) + Lists (list-unstyled) + Flex (d-flex, d-inline-flex, align-items, justify-content-center,
+                        flex-shrink-0, gap-2) + Borders (rounded-circle) + Visually hidden (visually-hidden)
+             style.css: 17. Quote Portal (.portal-step tan line, .is-complete gold line and circle, .is-current walnut line and circle,
+                        .portal-step-marker circle size) -->
+        <section class="mb-5" aria-labelledby="progressTitle">
+            <h2 class="visually-hidden" id="progressTitle">Order progress</h2>
+            <ol class="row g-3 list-unstyled mb-0">
+
+                <!-- Step 1: Cart (finished) -->
+                <li class="col-sm-4">
+                    <div class="portal-step is-complete d-flex align-items-start gap-2">
+                        <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                              aria-hidden="true">&#10003;</span>
+                        <span>Cart<span class="visually-hidden"> (completed)</span></span>
+                    </div>
+                </li>
+
+                <!-- Step 2: Checkout (finished) -->
+                <li class="col-sm-4">
+                    <div class="portal-step is-complete d-flex align-items-start gap-2">
+                        <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                              aria-hidden="true">&#10003;</span>
+                        <span>Checkout<span class="visually-hidden"> (completed)</span></span>
+                    </div>
+                </li>
+
+                <!-- Step 3: Confirmation (current step; walnut instead of gold; aria-current tells screen readers this is where the order is now) -->
+                <li class="col-sm-4" aria-current="step">
+                    <div class="portal-step is-current d-flex align-items-start gap-2">
+                        <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                              aria-hidden="true">&#10003;</span>
+                        <span>Confirmation<span class="visually-hidden"> (completed)</span></span>
+                    </div>
+                </li>
+
+            </ol>
+        </section>
+
+        <!-- Receipt on the left, shipping details and Leave a Review on the right: 7 + 5 = 12 on large screens, stacked on smaller screens
+             Bootstrap: Grid (row, g-4, col-lg-7, col-lg-5) + Cards (card) | style.css: 5. Cards (white box, tan border) -->
+        <div class="row g-4">
+
+            <!-- ORDER RECEIPT (the order that was just placed, from the MerchandiseOrder, MerchandiseOrderItem, and MerchandisePayment tables,
+                 sent by the orderConfirmation route in app.py) -->
+            <div class="col-lg-7">
+                <section class="card" aria-labelledby="receiptTitle">
+
+                    <!-- Card heading with the order's status on the right (line underneath set in style.css under .portal-card-heading;
+                         green label set in style.css under .status-paid)
+                         Bootstrap: Flex (d-flex, flex-wrap, justify-content-between, align-items-center, gap-2) + Text (text-nowrap)
+                         style.css: 17. Quote Portal (.portal-card-heading line underneath), 2. General Text, Links, and Panels (.eyebrow small gold label),
+                                    6. Labels, Ratings, and Thumbnails (.status-label, .status-paid green) -->
+                    <div class="portal-card-heading p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <p class="eyebrow">Receipt</p>
+                            <h2 class="h4 mb-0" id="receiptTitle">Order M-{{ order['merchandise_order_id'] }}</h2>
+                        </div>
+                        <span class="status-label status-paid text-nowrap">{{ order['merch_order_status'] }}</span>
+                    </div>
+
+                    <!-- Items purchased (cream column headings set in style.css under .cart-table; table-responsive lets the table
+                         scroll sideways on phones; small photos set in style.css under .product-thumb, with alt="" because
+                         the item name is right next to each photo)
+                         Bootstrap: Tables (table, table-responsive, align-middle) + Text (text-center, text-end) + Spacing (ps-4, pe-4)
+                                    + Visually hidden (caption for screen readers)
+                         style.css: 8. Tables (.cart-table cream headings), 6. Labels, Ratings, and Thumbnails (.product-thumb small photos) -->
+                    <div class="table-responsive">
+                        <table class="table cart-table align-middle mb-0">
+                            <caption class="visually-hidden">Items in order
+                                M-{{ order['merchandise_order_id'] }}</caption>
+                            <thead>
+                            <tr>
+                                <th scope="col" class="ps-4">Item</th>
+                                <th scope="col" class="text-center">Qty</th>
+                                <th scope="col" class="text-end">Price</th>
+                                <th scope="col" class="text-end pe-4">Total</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!-- One row for each item on the order (items pairs each MerchandiseOrderItem row with its product);
+                                 the price is the price saved when the order was placed, kept even if the product's price changes later -->
+                            {% for each_item, each_product in items %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <!-- Small product photo, only if the owner saved one (same as the cart page) -->
+                                            {% if each_product['merch_product_photo'] %}
+                                                <img src="{{ url_for('static', filename='images/products/' + each_product['merch_product_photo']) }}"
+                                                     alt=""
+                                                     class="product-thumb">
+                                            {% endif %}
+                                            <span>{{ each_product['merch_product_name'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">{{ each_item['order_quantity'] }}</td>
+                                    <td class="text-end">{{ "${:,.2f}".format(each_item['order_price']) }}</td>
+                                    <td class="text-end pe-4">{{ "${:,.2f}".format(each_item['order_price'] * each_item['order_quantity']) }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="p-4">
+                        <!-- Order totals and payment (description list: each dt is a label and each dd is its value;
+                             each pair is a row: label 5 columns, value 7)
+                             HTML: <dl>, <dt>, and <dd> description list elements
+                             Bootstrap: Grid (row, g-0, col-sm-5, col-sm-7) + Text (text-break wraps long values)
+                             style.css: 17. Quote Portal (.portal-details lines between rows, gray labels) -->
+                        <dl class="portal-details mb-4">
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Subtotal</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(subtotal) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Shipping</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(shipping) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Tax (6%)</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(tax) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Payment status</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ payment['payment_status'] }} by PayPal</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Payment date</dt>
+                                <!-- strftime writes the date out, e.g., November 11, 2026 -->
+                                <dd class="col-sm-7 text-break mb-0">{{ payment['payment_date'].strftime('%B %d, %Y') }}</dd>
+                            </div>
+                        </dl>
+
+                        <!-- Total paid (cream box set in style.css under .portal-total; price class matches the homepage prices)
+                             Bootstrap: Flex (d-flex, flex-wrap, justify-content-between, align-items-center, gap-2) + Spacing (p-3)
+                             style.css: 17. Quote Portal (.portal-total cream box), 14. Store and Product Photos (.price) -->
+                        <div class="portal-total d-flex flex-wrap justify-content-between align-items-center gap-2 p-3">
+                            <span class="eyebrow mb-0">Total paid</span>
+                            <span class="price">{{ "${:,.2f}".format(payment['payment_amount']) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Buttons (cream strip set in style.css under .portal-actions; d-print-none hides them on the printed receipt;
+                         onclick="window.print()" opens the browser's print window)
+                         JavaScript: onclick="window.print()" calls the browser's built-in print function (not Bootstrap)
+                         Bootstrap: Flex (d-flex, flex-wrap, gap-3) + Display (d-print-none) + Buttons (btn-primary, btn-outline-primary)
+                         style.css: 17. Quote Portal (.portal-actions cream strip, line above), 3. Buttons (walnut fill and outline) -->
+                    <div class="portal-actions p-4 d-flex flex-wrap gap-3 d-print-none">
+                        <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+                        <a href="{{ url_for('store') }}" class="btn btn-outline-primary">Continue Shopping</a>
+                    </div>
+                </section>
+            </div> <!-- closes the receipt column -->
+
+            <!-- RIGHT COLUMN (5 of 12 columns on large screens, below the receipt on smaller screens): holds the Shipping To
+                 and Leave a Review cards; it closes just before the end of the row
+                 Bootstrap: Grid (col-lg-5) -->
+            <div class="col-lg-5">
+
+                <!-- SHIPPING DETAILS (the shipping address saved with this order, plus the customer's name, email, and phone from the CustomerRecord table;
+                     the address comes from the order so it stays the same even if the customer later checks out with a different address;
+                     same label and value rows as the receipt)
+                     Same Bootstrap and style.css tags as the receipt's card heading and description list -->
+                <section class="card mb-4" aria-labelledby="shippingTitle">
+                    <div class="portal-card-heading p-4">
+                        <p class="eyebrow">Shipping To</p>
+                        <h2 class="h4 mb-0"
+                            id="shippingTitle">{{ customer['customer_f_name'] }} {{ customer['customer_l_name'] }}</h2>
+                    </div>
+                    <dl class="portal-details p-4 mb-0">
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Shipping address</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ order['merch_shipping_address'] }}</dd>
+                        </div>
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Email</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ customer['customer_email'] }}</dd>
+                        </div>
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Phone</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ customer['customer_phone'] }}</dd>
+                        </div>
+                    </dl>
+                </section>
+                <!-- LEAVE A REVIEW (its own card below the shipping details; same card heading style as the other cards;
+                     d-print-none hides it on the printed receipt)
+                     Bootstrap: Cards (card) + Display (d-print-none) + Buttons (btn-outline-primary)
+                     style.css: 17. Quote Portal (.portal-card-heading line underneath), 2. General Text, Links, and Panels (.eyebrow small gold label,
+                                .text-muted-lukelli gray text), 3. Buttons (walnut outline) -->
+                <section class="card d-print-none" aria-labelledby="reviewTitle">
+                    <div class="portal-card-heading p-4">
+                        <p class="eyebrow">Leave a Review</p>
+                        <h2 class="h4 mb-0" id="reviewTitle">Tell Us How We Did</h2>
+                    </div>
+                    <div class="p-4">
+                        <a href="{{ url_for('customerReview') }}" class="btn btn-outline-primary">Leave a Review</a>
+                    </div>
+                </section>
+
+            </div> <!-- closes the right column -->
+        </div> <!-- closes the receipt and right column row -->
+
+    </div> <!-- closes the quote-portal -->
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base/admin-side_base.html" %}
+
+<!-- Order Details (admin-order-details.html): extends the admin-side base template (admin-side_base.html),
+     which supplies the shared head, sidebar menu, main container, and Bootstrap links; this file only fills in
+     the tab title, the active Orders link, and the details for one order -->
+
+<!-- Tab title for this page -->
+{% block page_title %}Order Details | Lukelli Staff{% endblock %}
+
+<!-- Sidebar: fills in the Orders link's block with "active" to highlight it -->
+{% block orders_active %}active{% endblock %}
+
+<!-- Main content: page-specific content for Order Details (goes inside the cream panel from the base template) -->
+{% block page_content %}
+    <!-- Page heading: the order number, its status label, and when it was placed (all from the MerchandiseOrder table) -->
+    <p class="eyebrow">Orders / M-{{ order['merchandise_order_id'] }}</p>
+    <div class="d-flex align-items-center gap-3">
+        <h1>Order M-{{ order['merchandise_order_id'] }}</h1>
+        <!-- Status label: green for Payment Confirmed, amber for Order Received (set in style.css) -->
+        <span class="status-label {{ 'status-payment-confirmed' if order['merch_order_status'] == 'Payment Confirmed' else 'status-order-received' }}">{{ order['merch_order_status'] }}</span>
+    </div>
+    <p class="text-muted-lukelli mb-4">Placed {{ order['merch_order_date'].strftime('%b %d, %Y, %I:%M %p') }}</p>
+
+    <!-- Uneven columns: 8 + 4 = 12 on large screens, stacked on smaller screens -->
+    <div class="row g-4">
+
+        <!-- Customer and products (left column) -->
+        <div class="col-lg-8">
+
+            <!-- Customer and shipping (customer from the CustomerRecord table; shipping address saved with the order in the MerchandiseOrder table) -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Customer and Shipping</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Customer</div>
+                        <div class="col-sm-8">{{ customer['customer_f_name'] }} {{ customer['customer_l_name'] }}</div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Email</div>
+                        <!-- mailto: opens the owner's email app addressed to the customer -->
+                        <div class="col-sm-8"><a
+                                href="mailto:{{ customer['customer_email'] }}">{{ customer['customer_email'] }}</a>
+                        </div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Phone</div>
+                        <div class="col-sm-8">{{ customer['customer_phone'] }}</div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Shipping address</div>
+                        <div class="col-sm-8">{{ order['merch_shipping_address'] }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products ordered (each MerchandiseOrderItem joined to its product; the price is the one saved at checkout) -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Products Ordered</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Price</th>
+                            <th class="text-end">Line Total</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- One row per item; line total = price saved at checkout x quantity -->
+                        {% for each_item, each_product in items %}
+                            <tr>
+                                <td>
+                                    <!-- Product photo only shows if the product has a saved photo file name -->
+                                    {% if each_product['merch_product_photo'] %}
+                                        <img src="{{ url_for('static', filename='images/products/' + each_product['merch_product_photo']) }}"
+                                             alt="{{ each_product['merch_product_name'] }}" class="product-thumb me-3">
+                                    {% endif %}
+                                    {{ each_product['merch_product_name'] }}
+                                </td>
+                                <td class="text-end">{{ each_item['order_quantity'] }}</td>
+                                <td class="text-end">{{ "${:,.2f}".format(each_item['order_price']) }}</td>
+                                <td class="text-end">{{ "${:,.2f}".format(each_item['order_price'] * each_item['order_quantity']) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment and order status (right column) -->
+        <div class="col-lg-4">
+
+            <!-- Payment (from the MerchandisePayment table; a message instead if the order has no payment yet) -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Payment</h2>
+                </div>
+                <div class="card-body">
+                    {% if payment %}
+                        <div class="row detail-row">
+                            <div class="col-6 text-muted-lukelli">Amount</div>
+                            <div class="col-6">{{ "${:,.2f}".format(payment['payment_amount']) }}</div>
+                        </div>
+                        <div class="row detail-row">
+                            <div class="col-6 text-muted-lukelli">Status from PayPal</div>
+                            <div class="col-6">{{ payment['payment_status'] }}</div>
+                        </div>
+                        <div class="row detail-row">
+                            <div class="col-6 text-muted-lukelli">Date</div>
+                            <div class="col-6">{{ payment['payment_date'].strftime('%b %d, %Y') }}</div>
+                        </div>
+                    {% else %}
+                        <p class="mb-0">No payment has been recorded for this order.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Order status form (owner only): the current status is preselected; app.py only saves a status
+                 that matches the payment record (Payment Confirmed needs an Approved payment) -->
+            {% if current_user.role == 'OWNER' %}
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Order Status</h2>
+                    </div>
+                    <form action="{{ url_for('adminOrderDetails', merchandise_order_id=order['merchandise_order_id']) }}"
+                          method="post">
+                        <div class="card-body">
+                            <label for="order-status" class="form-label">Status</label>
+                            <!-- 'selected' marks the order's current status in the dropdown -->
+                            <select id="order-status" name="order_status" class="form-select">
+                                <option value="Order Received" {{ 'selected' if order['merch_order_status'] == 'Order Received' else '' }}>
+                                    Order Received
+                                </option>
+                                <option value="Payment Confirmed" {{ 'selected' if order['merch_order_status'] == 'Payment Confirmed' else '' }}>
+                                    Payment Confirmed
+                                </option>
+                            </select>
+                            <p class="text-muted-lukelli mt-2 mb-0">Statuses update automatically from the payment.
+                                Change this only if a status needs to be corrected.</p>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Quote Decision and Deposit (quote-decision.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the quote decision page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Accent Walls link, quote banner, and decision content: progress tracker, approved quote, project terms,
+     Accept and Decline buttons, adjustment link, request summary, and the Decline confirmation popup)
+     One template serves every approved quote: the quoteDecision route in app.py reads the quote number from the web address
+     (e.g., /quote-decision/1047), checks that it belongs to the signed-in customer and is Approved, and sends it here as quote
+     Accepting is the customer's side of SOW Process 1.5 (Process Quote Decision and Deposit)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab);
+     includes the quote number, so each quote's tab is labeled with its own number (e.g., Respond to Quote Q-1047 | Lukelli) -->
+{% block page_title %}Respond to Quote Q-{{ quote['quote_request_id'] }} | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Accent Walls link's block
+     with "active", a CSS class that style.css colors gold, so customers can see this page is part of the accent wall quote process -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Customized hero section: replaces the base template's whole hero_content block so the banner can show the quote number
+     and status label along with the page heading
+     Bootstrap: Text (display-4) + Spacing (mb-2, mb-3) | style.css: 12. Hero Banner, 6. Labels, Ratings, and Thumbnails (.status-label) -->
+{% block hero_content %}
+    <p class="mb-2">My Quotes &middot; Q-{{ quote['quote_request_id'] }}</p>
+    <h1 class="display-4">Review Your Quote</h1>
+    <p class="mb-3">Your final quote is ready for your response</p>
+    <!-- Status label: always the Approved color, since the quoteDecision route only opens this page for Approved quotes -->
+    <span class="status-label status-approved">{{ quote['quote_status'] }}</span>
+{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Quote Decision page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+    <!-- QUOTE PORTAL WRAPPER
+         Shares the Quote Portal's styles: every style in style.css section 17 starts with .quote-portal, so they only apply inside this div
+         style.css: 17. Quote Portal (.quote-portal) -->
+    <div class="quote-portal">
+
+        <!-- QUOTE PROGRESS TRACKER (same tracker as the Quote Portal)
+             An ordered list (ol), since the steps always happen in this order: Request Submitted, Pending Review, Approved, Accepted, Paid
+             steps comes from the build_quote_steps helper in app.py, which marks each step 'complete', 'current', or 'future'
+             based on the quote's status; the for loop below draws one list item per step and picks its look with if/elif/else
+             col-sm gives the five steps equal widths side by side, stacked on phones; list-unstyled removes the default numbers
+             Bootstrap: Grid (row, g-2, col-sm) + Flex (d-flex, d-inline-flex, align-items-start, gap-2) + Borders (rounded-circle)
+             style.css: 17. Quote Portal (.portal-step, .portal-step-marker, .is-complete, .is-current), 9. Progress Steps -->
+        <ol class="row g-2 list-unstyled mb-5" aria-label="Quote progress">
+            {% for each_step in steps %}
+                {% if each_step['state'] == 'complete' %}
+                    <!-- Finished step: gold circle with a check mark (&#10003; is the HTML code for ✓)
+                         aria-hidden stops screen readers from reading the symbol; the visually-hidden text says "(completed)" instead -->
+                    <li class="col-sm">
+                        <div class="portal-step is-complete d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">&#10003;</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (completed)</span></span>
+                        </div>
+                    </li>
+                {% elif each_step['state'] == 'current' %}
+                    <!-- Current step: walnut circle with the step number; aria-current tells screen readers this is where the quote is now -->
+                    <li class="col-sm" aria-current="step">
+                        <div class="portal-step is-current d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">{{ each_step['number'] }}</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (current)</span></span>
+                        </div>
+                    </li>
+                {% else %}
+                    <!-- Step not reached yet: gray circle with the step number -->
+                    <li class="col-sm">
+                        <div class="portal-step is-future d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">{{ each_step['number'] }}</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (not reached)</span></span>
+                        </div>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+
+        <!-- TWO-COLUMN LAYOUT
+             Approved quote and decision form on the left; adjustment link and request summary on the right
+             (7 + 5 = 12 columns on large screens, stacked on smaller screens)
+             Bootstrap: Grid (row, g-4, col-lg-7, col-lg-5) + Spacing (mb-4) -->
+        <div class="row g-4 mb-4">
+
+            <!-- LEFT COLUMN: approved quote card and the project terms form with the Accept and Decline buttons -->
+            <div class="col-lg-7">
+
+                <!-- APPROVED QUOTE CARD
+                     Shows each pricing rule applied, the preliminary estimate, the owner's adjustment, the final quote, and the deposit due
+                     aria-labelledby links the section to its heading, so screen readers announce the card by its title
+                     Bootstrap: Cards (card) + Spacing (mb-4) | style.css: 5. Cards, 17. Quote Portal -->
+                <section class="card mb-4" aria-labelledby="quoteTitle">
+
+                    <!-- Card heading: one plain "Your Quote" title, since the banner's Approved label already says the quote
+                         was approved
+                         style.css: 17. Quote Portal (.portal-card-heading line underneath) -->
+                    <div class="portal-card-heading p-3">
+                        <h2 class="h5 mb-0" id="quoteTitle">Your Quote</h2>
+                    </div>
+
+                    <div class="p-3">
+                        <!-- Line-by-line breakdown: one row for each pricing rule applied to this quote (base rate, material, pattern, and travel if it applies)
+                             applied_rules comes from the get_applied_rules helper in app.py, which joins each QuoteAppliedPricingRule row
+                             with its PricingRule row; the for loop unpacks each pair the same way as students and majors in the
+                             Module 10 student_view_all.html (CRUD - READ the quote's applied pricing rules)
+                             Description list (dl): each dt is a label and each dd is its value (label 5 columns, value 7)
+                             Bootstrap: Grid (row, g-0, col-sm-5, col-sm-7) + Text (text-break) | style.css: 17. Quote Portal (.portal-details) -->
+                        <dl class="portal-details mb-3">
+                            {% for each_applied_rule, each_rule in applied_rules %}
+                                <div class="row g-0">
+                                    <!-- Pattern rules can cover two patterns (e.g., "Pattern - Linear Fin / Waveform"), so the customer's own pattern
+                                         from details (the request summary) is shown instead of the rule's name, e.g., "Design pattern (Waveform)" -->
+                                    <dt class="col-sm-5">
+                                        {% if each_rule['pricing_rule_description'].startswith('Pattern - ') %}
+                                            Design pattern{% for each_detail in details %}
+                                            {% if each_detail['label'] == 'Design pattern' %} (
+                                                {{ each_detail['value'] }}){% endif %}{% endfor %}
+                                        {% else %}
+                                            {{ each_rule['pricing_rule_description'] }}
+                                        {% endif %}
+                                    </dt>
+                                    <dd class="col-sm-7 text-break mb-0">
+                                        <!-- Base rate and pattern rules are dollars per square foot (e.g., $60.00 per sq ft);
+                                             material and travel rules multiply the price, so they show as a multiplier (e.g., × 1.15) -->
+                                        {% if each_rule['pricing_rule_type'] == 'Material' or each_rule['pricing_rule_description'] == 'Travel - more than 30 mi from Bethesda' %}
+                                            &times; {{ "%.2f"|format(each_applied_rule['applied_pricing']) }}
+                                        {% else %}
+                                            {{ "${:,.2f}".format(each_applied_rule['applied_pricing']) }} per sq ft
+                                        {% endif %}
+                                    </dd>
+                                </div>
+                            {% endfor %}
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Preliminary estimate</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(quote['quote_automated_estimate']) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <!-- Owner adjustment: approved amount minus the preliminary estimate (negative if the owner lowered the price) -->
+                                <dt class="col-sm-5">Adjustment</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(quote['quote_approved_amount'] - quote['quote_automated_estimate']) }}</dd>
+                            </div>
+                        </dl>
+
+                        <!-- Final quote amount in a cream box (fs-3 = large text)
+                             Bootstrap: Flex (d-flex, flex-wrap, justify-content-between, align-items-center, gap-2) + Text (fs-3)
+                             style.css: 17. Quote Portal (.portal-total) -->
+                        <div class="portal-total d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 mb-2">
+                            <span class="eyebrow mb-0">Final quote</span>
+                            <strong class="fs-3">{{ "${:,.2f}".format(quote['quote_approved_amount']) }}</strong>
+                        </div>
+
+                        <!-- Deposit due today: 30% of the owner's approved quote (the same amount the quoteDecision route saves in QuoteDeposit) -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3">
+                            <span>Deposit due today (30%)</span>
+                            <strong class="fs-5">{{ "${:,.2f}".format(quote['quote_approved_amount'] * 0.30) }}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PROJECT TERMS AND ACCEPT FORM
+                     method="post" sends the form to the quoteDecision route in app.py, which sets the quote to Accepted, saves the
+                     decision date (CRUD - UPDATE QuoteRequest), and creates a Pending 30% deposit (CRUD - CREATE QuoteDeposit);
+                     the customer is then sent to the Deposit Confirmation page, which shows the PayPal button to pay it
+                     Bootstrap: Cards (card) + Forms (form-check, form-check-input, form-check-label) | style.css: 4. Forms, 17. Quote Portal -->
+                <form class="card" action="{{ url_for('quoteDecision', quote_request_id=quote['quote_request_id']) }}"
+                      method="post">
+                    <!-- Hidden field: action=accept tells the quoteDecision route which form was sent (the Decline popup sends action=decline) -->
+                    <input type="hidden" name="action" value="accept">
+
+                    <div class="portal-card-heading p-3">
+                        <h2 class="h5 mb-0">Project terms</h2>
+                    </div>
+                    <div class="p-3">
+                        <ul class="small">
+                            <li>The 30% deposit secures your project and is applied to the final quote amount.</li>
+                            <li>The remaining balance is due when installation is complete.</li>
+                            <li>Lukelli will contact you to schedule installation after your deposit is received.</li>
+                        </ul>
+                        <!-- "I agree" checkbox: required stops the form from sending until it is checked, and the route checks agree_terms again
+                             in case the form is sent without it -->
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="agree_terms" name="agree_terms"
+                                   required>
+                            <label class="form-check-label" for="agree_terms">I agree to the project terms</label>
+                        </div>
+                    </div>
+
+                    <!-- Accept and Decline buttons in a cream strip
+                         Bootstrap: Flex (d-flex, flex-wrap, justify-content-between, align-items-center, gap-3)
+                         style.css: 3. Buttons, 17. Quote Portal (.portal-actions) -->
+                    <div class="portal-actions p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <button type="submit" class="btn btn-primary">Accept Quote and Continue to PayPal</button>
+                        <!-- Decline Quote: type="button" so it does not send this form; it opens the confirmation popup below instead
+                             Bootstrap: Modal (data-bs-toggle, data-bs-target; uses the Bootstrap JS loaded in the base template) -->
+                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                                data-bs-target="#declineModal">Decline Quote
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- RIGHT COLUMN: adjustment link and request summary -->
+            <div class="col-lg-5">
+
+                <!-- ADJUSTMENT LINK
+                     Lets the customer ask for changes (materials, size, or price) instead of deciding now; opens the Quote Clarify page
+                     style.css: 17. Quote Portal (.portal-clarification gold border and cream heading strip) -->
+                <section class="card portal-clarification mb-4" aria-labelledby="adjustTitle">
+                    <div class="portal-card-heading p-3">
+                        <h2 class="h5 mb-0" id="adjustTitle">Not quite right?</h2>
+                    </div>
+                    <div class="p-3">
+                        <p>Ask Lukelli about changing your materials, measurements, or price before you decide.</p>
+                        <a href="{{ url_for('quoteClarify', quote_request_id=quote['quote_request_id']) }}"
+                           class="btn btn-outline-primary">Request
+                            an Adjustment</a>
+                    </div>
+                </section>
+
+                <!-- REQUEST SUMMARY (for reference while deciding)
+                     Material and wall size come straight from the QuoteRequest row -->
+                <section class="card" aria-labelledby="summaryTitle">
+                    <div class="portal-card-heading p-3">
+                        <h2 class="h5 mb-0" id="summaryTitle">Request summary</h2>
+                    </div>
+                    <dl class="portal-details p-3 mb-0">
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Material</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ quote['quote_materials'] }}</dd>
+                        </div>
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Wall size</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ quote['quote_dimensions'] }}</dd>
+                        </div>
+                        <!-- The other rows (service type, design pattern, address, notes) come from details, which the split_quote_details
+                             helper in app.py splits out of quote_details ("Label: value; Label: value") -->
+                        {% for each_detail in details %}
+                            <div class="row g-0">
+                                <dt class="col-sm-5">{{ each_detail['label'] }}</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ each_detail['value'] }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            </div>
+
+        </div>
+
+        <!-- Link back to this quote's Quote Status Portal -->
+        <a href="{{ url_for('quotePortal', quote_request_id=quote['quote_request_id']) }}"
+           class="btn btn-outline-primary mt-4">Back to Quote Status</a>
+    </div>
+
+    <!-- DECLINE CONFIRMATION POPUP (same setup as the Remove popup on manage-products.html)
+         Asks the customer to confirm before declining, so a quote is never declined by one accidental click
+         modal fade = hidden popup that fades in when Decline Quote is clicked; tabindex="-1" lets the popup take keyboard focus;
+         role="dialog" is needed to pass W3C validation; aria-labelledby points screen readers to the popup's heading;
+         aria-hidden="true" hides the popup from screen readers until it opens
+         Bootstrap: Modal (modal, fade, modal-dialog, modal-content, modal-header, modal-title, modal-body, modal-footer) -->
+    <div class="modal fade" id="declineModal" tabindex="-1" role="dialog" aria-labelledby="declineTitle"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Popup heading and an X button (data-bs-dismiss="modal" closes the popup; btn-close is Bootstrap's X button) -->
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="declineTitle">Decline Quote Q-{{ quote['quote_request_id'] }}?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">Lukelli will be notified that you declined this quote. If you change your mind, you
+                        can send a follow-up
+                        from your quote page and Lukelli will review it again.</p>
+                </div>
+                <!-- Cancel closes the popup; Decline Quote sends action=decline to the quoteDecision route, which sets the quote to
+                     Declined and saves the decision date (CRUD - UPDATE QuoteRequest)
+                     Bootstrap: Buttons (btn-danger red button for the final decline) -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                    <form action="{{ url_for('quoteDecision', quote_request_id=quote['quote_request_id']) }}"
+                          method="post">
+                        <input type="hidden" name="action" value="decline">
+                        <button type="submit" class="btn btn-danger">Decline Quote</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

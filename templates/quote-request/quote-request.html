@@ -1,0 +1,144 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Request a Quote Page: the shared customer page provides the repeated parts, such as the menu,
+     banner, footer, and chatbot. This page adds the first quote step and its choices. -->
+<!-- Browser Tab: names this page in the browser. -->
+{% block page_title %}Request a Quote | Lukelli{% endblock %}
+{% block body_class %}quote-request-page{% endblock %}
+<!-- Menu: the shared page provides the links. Accent Walls is highlighted because this page is part
+     of the quote-request process. -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Banner: shows the service name, page heading, and a short introduction. -->
+{% block hero_content %}
+    <p class="mb-2">Custom Accent Walls</p>
+    <h1 class="display-4">Request a Quote</h1>
+    <p class="lead mb-0">Tell us about your project to get started with a preliminary estimate.</p>
+{% endblock %}
+
+<!-- Page Content: shows the three quote steps, then lets the customer choose a service, design, and material
+     before continuing to Wall Details. -->
+{% block page_content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-12">
+            <!-- Progress: highlights Project Type as the current step. It also lets screen-reading software announce
+                 which step the customer is on. -->
+            <div class="row text-center mb-4">
+                <div class="col-4">
+                    <div class="quote-progress-active pt-2" aria-current="step">1. Project Type</div>
+                </div>
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">2. Wall Details</div>
+                </div>
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">3. Review</div>
+                </div>
+            </div>
+
+            <!-- Quote Form: sends the service type, design, and material choices to the app and remembers them between quote pages.
+                 The choices are sent without putting them in the browser address bar. -->
+            <form action="{{ url_for('quoteRequest') }}" method="post" class="quote-form">
+                <!-- Service Type: asks whether the project is for a home or a business. -->
+                <section class="card p-4 mb-4">
+                    <h2 class="h4">Service Type</h2>
+                    <p>Is this project for your home or business?</p>
+                    <!-- visually-hidden: screen readers still read the label, but it isn't shown, since the heading and question above already say it -->
+                    <label for="service-type" class="form-label visually-hidden">Service type</label>
+                    <select id="service-type" name="service_type" class="form-select" required>
+                        <option value="">Choose a service type</option>
+                        <option value="Residential" {{ 'selected' if selected_choices.get('service_type') == 'Residential' else '' }}>
+                            Residential
+                        </option>
+                        <option value="Commercial" {{ 'selected' if selected_choices.get('service_type') == 'Commercial' else '' }}>
+                            Commercial
+                        </option>
+                    </select>
+                </section>
+
+                <!-- Design Choices: each card is based on a saved price entry. Linear Fin and Waveform share one entry,
+                     so customers can choose them separately while both stay connected to the same price. -->
+                <section class="card p-4 mb-4">
+                    <h2 class="h4">Design Pattern</h2>
+                    <p>Choose the accent wall design you prefer.</p>
+                    <div class="row g-3">
+                        {% for each_pattern in pattern_options %}
+                            <div class="col-sm-6 col-lg-3">
+                                <!-- Same card style as the Design Patterns on Accent Walls: the photo fills the top of the
+                             card edge to edge (card-img-top), and the radio button and pattern name sit below it
+                             Bootstrap: Cards (card, card-img-top, card-body) + Sizing (h-100) + Forms (form-check) -->
+                                <div class="card h-100">
+                                    <!-- A pattern the owner adds on Pricing Rules has no example photo yet, so the photo only shows when there is one -->
+                                    {% if each_pattern['photo'] %}
+                                        <img src="{{ each_pattern['photo'] }}"
+                                             alt="{{ each_pattern['name'] }} accent wall example"
+                                             class="card-img-top">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="design_pattern"
+                                                   id="pattern-{{ loop.index }}" value="{{ each_pattern['name'] }}"
+                                                    {{ 'checked' if selected_choices.get('design_pattern') == each_pattern['name'] else '' }}
+                                                   required>
+                                            <label class="form-check-label" for="pattern-{{ loop.index }}">
+                                                {{ each_pattern['name'] }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <!-- Material Choices: each card uses a material from the saved price list. Cards use the same style as the
+                     design pattern cards above; six across on wide screens (2 x 6 = 12), three on tablets, and two on
+                     phones, so the finish swatches show smaller than the design pattern photos (same layout as the
+                     Materials section on Accent Walls)
+                     Bootstrap: Grid (row, g-3, col-6, col-md-4, col-lg-2) + Cards (card, card-img-top, card-body) + Forms (form-check) -->
+                <section class="card p-4 mb-4">
+                    <h2 class="h4">Material</h2>
+                    <!-- The material is the finish (color and texture); the note reminds customers it is chosen separately from the design pattern -->
+                    <p>Select the material (finish) for your accent wall. Any material can be paired with the design
+                        patterns above.</p>
+                    <div class="row g-3">
+                        {% for each_material in material_options %}
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <!-- Same card style as the design pattern cards above: the photo fills the top of the card
+                                    edge to edge (card-img-top), and the radio button and material name sit below it
+                                     Bootstrap: Cards (card, card-img-top, card-body) + Sizing (h-100) + Forms (form-check) -->
+                                <div class="card h-100">
+                                    <!-- A material the owner adds on Pricing Rules has no example photo yet, so the photo only shows when there is one -->
+                                    {% if each_material['photo'] %}
+                                        <img src="{{ each_material['photo'] }}"
+                                             alt="{{ each_material['name'] }} material example"
+                                             class="card-img-top">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="material"
+                                                   id="material-{{ loop.index }}" value="{{ each_material['name'] }}"
+                                                    {{ 'checked' if selected_choices.get('material') == each_material['name'] else '' }}
+                                                   required>
+                                            <label class="form-check-label" for="material-{{ loop.index }}">
+                                                {{ each_material['name'] }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <div class="row align-items-center">
+                    <div class="col-sm-6">
+                        <p>Step 1 of 3</p>
+                    </div>
+                    <div class="col-sm-6 text-sm-end">
+                        <button type="submit" class="btn btn-primary">Next: Wall Details</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Cart Summary (cart.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the cart page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Cart link, hero heading and subtitle, and cart content: order progress steps, messages,
+     cart table, and order summary)
+     Every row comes from cart_items, sent by the cart route in app.py: the product ids and quantities come from the customer's
+     saved cart (Flask session), and each name, price, photo, and stock comes from the MerchandiseInventoryRecord table -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Shopping Cart | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Cart link's block
+     with "active", a CSS class that style.css colors gold, so visitors can see they are on the Cart page -->
+{% block cart_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Standard hero section: fills in the base template's heading and subtitle (the base supplies the banner and lead mb-0) -->
+<!-- page_head: the large title in the banner (goes inside the base's <h1>) -->
+{% block page_head %}Shopping Cart{% endblock %}
+<!-- hero_subtitle: the smaller line under the title (goes inside the base's <p class="lead mb-0">) -->
+{% block hero_subtitle %}Review your items before checkout{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Cart page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+
+    <!-- Order progress steps (the 3-step bar for buying from the store; three equal columns: 4 + 4 + 4 = 12;
+         Cart is the current step, so it gets the walnut line set in style.css under .quote-progress-active,
+         and the steps not reached yet get the tan line under .quote-progress-pending; pt-2 adds space below the line) -->
+    <div class="row text-center mb-4">
+        <div class="col-4">
+            <div class="quote-progress-active pt-2">1. Cart</div>
+        </div>
+        <div class="col-4">
+            <div class="quote-progress-pending pt-2">2. Checkout</div>
+        </div>
+        <div class="col-4">
+            <div class="quote-progress-pending pt-2">3. Confirmation</div>
+        </div>
+    </div>
+
+    <!-- Cart and order summary (uneven columns: cart table on the left, 8 of 12 columns, and order summary on the right,
+         4 of 12 columns, on large screens; stacked on smaller screens; row g-4 adds spacing between them) -->
+    <div class="row g-4">
+
+        <!-- Products in the cart (white box with a tan border set in style.css under .card) -->
+        <div class="col-lg-8">
+            <div class="card">
+
+                <!-- if/else: show the cart table when the cart has products; otherwise show the empty-cart message -->
+                {% if cart_items %}
+                    <!-- Cart table (table-responsive lets the table scroll sideways on phones instead of squeezing the columns;
+                         cart-table gives the column headings their small all-caps style on a cream strip, set in style.css;
+                         align-middle centers each row's contents vertically; mb-0 removes the space below the table) -->
+                    <div class="table-responsive">
+                        <table class="table cart-table align-middle mb-0">
+                            <!-- Column headings -->
+                            <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th>Line Total</th>
+                                <th>Remove</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!-- One row per product in the cart, built by the for loop; every row follows the same pattern: product photo,
+                                 name, and type with stock; price; quantity field; line total (price x quantity); and Remove button
+                                 (each_item['product'] is the product's database record, each_item['quantity'] is how many are in the cart) -->
+                            {% for each_item in cart_items %}
+                                <tr>
+                                    <td>
+                                        <!-- Small product photo, only if the owner saved one (40px square set in style.css under .product-thumb; me-2 adds space beside it) -->
+                                        {% if each_item['product']['merch_product_photo'] %}
+                                            <img src="{{ url_for('static', filename='images/products/' + each_item['product']['merch_product_photo']) }}"
+                                                 alt="{{ each_item['product']['merch_product_name'] }}"
+                                                 class="product-thumb me-2">
+                                        {% endif %}
+                                        <!-- Link to product details (url_for passes this product's id to the productDetails route) -->
+                                        <a href="{{ url_for('productDetails', merch_inventory_record_id=each_item['product']['merch_inventory_record_id']) }}">{{ each_item['product']['merch_product_name'] }}</a>
+                                        <!-- Product type and stock, in the same wording as the store and product pages
+                                             (small muted gray text set in style.css under .text-muted-lukelli) -->
+                                        <p class="small text-muted-lukelli mb-0">{{ each_item['product']['merch_product_type'] }}
+                                            -
+                                            {% if each_item['product']['merch_stock_quantity'] == 0 %}Sold out
+                                            {% elif each_item['product']['merch_stock_quantity'] <= 2 %}Only
+                                                {{ each_item['product']['merch_stock_quantity'] }} left
+                                            {% else %}In stock - {{ each_item['product']['merch_stock_quantity'] }}
+                                                available{% endif %}</p>
+                                    </td>
+                                    <!-- Price ("$%.2f"|format shows it as money with two decimals) -->
+                                    <td>{{ "${:,.2f}".format(each_item['product']['merch_price']) }}</td>
+                                    <td>
+                                        <!-- Quantity form (one per row; method="post" sends the change privately instead of in the web address):
+                                             the hidden inputs tell app.py which product to change and that this is an "update" (replace the quantity) -->
+                                        <form action="{{ url_for('cart') }}" method="post">
+                                            <input type="hidden" name="merch_inventory_record_id"
+                                                   value="{{ each_item['product']['merch_inventory_record_id'] }}">
+                                            <input type="hidden" name="action" value="update">
+                                            <!-- Quantity field (type="number" only allows numbers; min and max keep the arrows between 1 and the stock;
+                                                 aria-label names the field for screen readers; quantity-input keeps it narrow, set in style.css;
+                                                 required stops the form from being sent with an empty quantity;
+                                                 if a higher number is typed, app.py lowers it to the stock and shows a message)
+                                                 JavaScript: onchange="this.form.submit()" sends this row's form as soon as the quantity changes and the
+                                                 customer clicks away or presses Enter (onchange = runs when the value changes, this.form = the form this
+                                                 field is in, .submit() = sends it like a Submit button would), so the cart updates itself
+                                                 without an Update Cart button -->
+                                            <input type="number" name="quantity"
+                                                   aria-label="Quantity for {{ each_item['product']['merch_product_name'] }}"
+                                                   class="form-control quantity-input"
+                                                   value="{{ each_item['quantity'] }}" min="1"
+                                                   max="{{ each_item['product']['merch_stock_quantity'] }}"
+                                                   step="1" required onchange="this.form.submit()">
+                                        </form>
+                                    </td>
+                                    <!-- Line total from app.py (price x quantity) -->
+                                    <td>{{ "${:,.2f}".format(each_item['line_total']) }}</td>
+                                    <!-- Remove button (its own small form; the hidden inputs tell app.py which product to take out of the cart;
+                                         btn-sm makes it a smaller button) -->
+                                    <td>
+                                        <form action="{{ url_for('cart') }}" method="post">
+                                            <input type="hidden" name="merch_inventory_record_id"
+                                                   value="{{ each_item['product']['merch_inventory_record_id'] }}">
+                                            <input type="hidden" name="action" value="remove">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Remove</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <!-- Empty cart message (nothing added yet, or every product was removed; p-4 adds space inside the card) -->
+                    <div class="p-4">
+                        <p class="mb-0">Your cart is empty. Browse the store to add a handcrafted piece.</p>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Order summary (white card set in style.css under .card; p-4 adds space inside the card) -->
+        <div class="col-lg-4">
+            <section class="card p-4">
+                <h2 class="h5">Order Summary</h2>
+                <!-- Subtotal from app.py (every line total added together; two equal columns: label on the left,
+                     amount on the right in the larger price style set in style.css) -->
+                <div class="row align-items-center mb-4">
+                    <div class="col-6">Subtotal</div>
+                    <div class="col-6 text-end price">{{ "${:,.2f}".format(subtotal) }}</div>
+                </div>
+                <!-- Buttons to the next step (solid walnut primary button) and back to the store (outlined secondary button);
+                     w-100 makes both buttons the full width of the card; Proceed to Checkout gets Bootstrap's disabled class
+                     (grayed out, can't be clicked) while the cart is empty -->
+                <a href="{{ url_for('checkout') }}"
+                   class="btn btn-primary w-100 mb-2 {% if not cart_items %}disabled{% endif %}">Proceed
+                    to Checkout</a>
+                <a href="{{ url_for('store') }}" class="btn btn-outline-primary w-100">Continue Shopping</a>
+            </section>
+        </div>
+
+    </div> <!-- closes the cart and order summary row -->
+{% endblock %}

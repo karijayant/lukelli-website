@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport (lets the page resize to fit phones and tablets) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block page_title %}{% endblock %}</title>
+    <!-- Has Block Placeholder Values for the Tab Titles of the Child templates -->
+
+    <!-- Bootstrap CSS (from Bootstrap's Quick Start documentation, step 2), then our style.css so our styles override Bootstrap's
+        Source: getbootstrap.com/docs/5.3/getting-started/introduction/ -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <!-- Chatbot styles in their own file, loaded after style.css so they can use its color variables (Chatbot Integration slides:
+         "Separate .css file to control chatbot styling") -->
+    <link href="{{ url_for('static', filename='css/chatbot.css') }}" rel="stylesheet">
+</head>
+<!-- Body classes block: lets a child page add classes to <body>, which styles the whole page
+     (empty by default; /login adds section-cream p-0 rounded-0 for a full cream background)
+     style.css: 2. General Text, Links, and Panels (body, .section-cream) -->
+<body class="{% block body_class %}{% endblock %}">
+
+
+<!-- Navigation Section -->
+<!-- d-print-none hides the navbar on printed pages, such as order and deposit receipts on confirmation pages
+     Bootstrap: Display (d-print-none) -->
+<header class="d-print-none">
+    <!-- Navigation bar (full menu on large screens, menu button on smaller screens)
+         Bootstrap: Navbar (navbar, navbar-expand-lg) + Spacing (px-3) | style.css: 11. Navigation (.navbar white bar and bottom line) -->
+    <nav class="navbar navbar-expand-lg px-3">
+        <!-- Company logo (links back to the homepage)
+             Bootstrap: Navbar (navbar-brand) | style.css: 11. Navigation (.site-logo size), 25. Tablets and Phones (smaller logo) -->
+        <a class="navbar-brand" href="/">
+            <img src="/static/images/logo.png" alt="Lukelli logo" class="site-logo">
+        </a>
+
+        <!-- Menu button for smaller screens: hidden on large screens; on phones and tablets it replaces the nav links.
+            Clicking it opens and closes the #mainNav links below (requires the Bootstrap JS at the bottom of the page)
+            Bootstrap: Navbar (navbar-toggler) + Collapse (no custom styling) -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#mainNav" aria-controls="mainNav"
+                aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Navigation links (ms-auto pushes them to the right; each child template fills in its own link's block with "active" to turn it gold)
+             Bootstrap: Navbar (navbar-nav, nav-item, nav-link) + Collapse + Spacing (ms-auto)
+             style.css: 11. Navigation (.nav-link walnut color, gold hover and .active), 25. Tablets and Phones (no gap between stacked links) -->
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav ms-auto">
+                <!-- Home link (first in the nav bar) -->
+                <li class="nav-item"><a class="nav-link {% block home_active %}{% endblock %}" href="/">Home</a></li>
+
+                <!-- Accent Walls dropdown
+                     Bootstrap: Dropdowns (dropdown, dropdown-toggle, dropdown-menu, dropdown-item)
+                     style.css: 11. Navigation (.dropdown-menu tan border, .dropdown-item cream hover) -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% block accent_walls_active %}{% endblock %}" href="#"
+                       role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        Accent Walls
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/accent-walls">Our Service</a></li>
+                        <li><a class="dropdown-item" href="/quote-request">Request a Quote</a></li>
+                        <li><a class="dropdown-item" href="/quote-status">Check Quote Status</a></li>
+                    </ul>
+                </li>
+
+                <!-- Store, About, Cart, and Sign In links -->
+                <li class="nav-item"><a class="nav-link {% block store_active %}{% endblock %}" href="/store">Store</a>
+                </li>
+                <li class="nav-item"><a class="nav-link {% block about_active %}{% endblock %}" href="/about">About</a>
+                </li>
+                <li class="nav-item"><a class="nav-link {% block cart_active %}{% endblock %}" href="/cart">Cart</a>
+                </li>
+                <!-- Sign In / My Account link: before sign-in it says "Sign In / My Account" and opens the Sign In page;
+                         once a customer is signed in, it shows their first and last name (current_user is the signed-in User row
+                         from Flask-Login, so the name comes from the User table) and opens My Quotes instead;
+                         the account_active block still turns the link gold on the Sign In page
+                         Bootstrap: Navbar (nav-item, nav-link) -->
+                <li class="nav-item">
+                    <a class="nav-link {% block account_active %}{% endblock %}"
+                       href="{{ url_for('quoteStatus') if current_user.is_authenticated else url_for('login') }}">
+                        {% if current_user.is_authenticated %}{{ current_user.first_name }}
+                            {{ current_user.last_name }}{% else %}Sign In / My Account{% endif %}
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main>
+
+    <!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section) -->
+    <!-- Hero block (/login & product pages leave it empty to remove the hero banner)
+     hero_class block (empty here; child pages add extra classes, e.g. accent-walls adds hero-photo
+     and the order and deposit receipt pages add d-print-none)
+     Bootstrap: Typography (display-4, lead) + Text (text-center) + Spacing (mb-0)
+     style.css: 12. Hero Banner (.hero-section photo, walnut layer, height, white text; overrides display-4 size),
+                25. Tablets and Phones (shorter banner) -->
+    {% block hero %}
+        <section class="hero-section text-center {% block hero_class %}{% endblock %}">
+            {% block hero_content %}
+                <h1 class="display-4">{% block page_head %}{% endblock %}</h1>
+                <p class="lead mb-0">{% block hero_subtitle %}{% endblock %}</p>
+            {% endblock %}
+        </section>
+    {% endblock %}
+
+    <!-- Main container (the page's only container; centers the content)
+         Bootstrap: Containers (container) + Spacing (py-5) (no custom styling) -->
+    <div class="container py-5">
+        <!-- Flash messages, written once here so every customer page gets them (DRY principle; same flash pattern as the Module 10 sample's base.html)
+             get_flashed_messages(with_categories=true) returns each message flashed in app.py with its category ('success' or 'error');
+             the for loop shows one alert per message, and a success message also gets alert-confirmed (green line instead of gold)
+             role="alert" lets screen readers announce the message as soon as the page loads
+             Bootstrap: Alerts (alert) | style.css: 7. Notifications (.alert-lukelli gold line, .alert-confirmed success style) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert alert-lukelli {{ 'alert-confirmed' if category == 'success' else '' }}"
+                     role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block page_content %}{% endblock %} <!-- Specific Page Content will go in between for all customer pages -->
+    </div>
+
+</main>
+
+<!-- Customer-Side Footer Section (two columns on medium screens and up, stacked on phones)
+     Bootstrap: Grid (row, col-md-6) + Spacing (py-4, px-4) + Display (d-print-none)
+     style.css: 18. Footer (.site-footer walnut background, white all-caps headings, light links) -->
+<footer class="site-footer py-4 px-4 d-print-none">
+    <div class="row">
+        <!-- Contact information (email and phone links open the mail or phone app) -->
+        <div class="col-md-6">
+            <h2 class="h6">Contact Lukelli</h2>
+            <address>
+                Bethesda, MD<br>
+                <a href="mailto:info@lukelli.com">info@lukelli.com</a><br>
+                <a href="tel:+12029600890">(202) 960-0890</a>
+            </address>
+            <!-- No Staff Login button: the owner and employees sign in on the same Sign In page as customers -->
+        </div>
+        <!-- Footer navigation menu
+             Bootstrap: Lists (list-unstyled) -->
+        <div class="col-md-6">
+            <h2 class="h6">Quick Links</h2>
+            <ul class="list-unstyled">
+                <li><a href="/">Home</a></li>
+                <li><a href="/accent-walls">Accent Walls</a></li>
+                <li><a href="/store">Store</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/customer-review">Leave a Review</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+
+<!-- Ask Lukelli chatbot button (gold pill set in chatbot.css under .chat-button; stays in the bottom-right corner)
+     Bootstrap: Buttons (btn) + Position (position-fixed, bottom-0, end-0) + Spacing (m-3) + Display (d-print-none) + Offcanvas (opens the panel)
+     chatbot.css: Ask Lukelli Button (.chat-button gold pill, walnut hover) -->
+<button type="button" class="btn chat-button position-fixed bottom-0 end-0 m-3 d-print-none"
+        data-bs-toggle="offcanvas" data-bs-target="#lukelliChat"
+        aria-controls="lukelliChat">
+    Ask Lukelli
+</button>
+
+<!-- Chatbot panel (slides in from the right; role="dialog" is needed to pass W3C validation)
+     Bootstrap: Offcanvas (offcanvas-end, header, title, body) + Close button (btn-close) (no custom styling) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="lukelliChat" role="dialog"
+     aria-labelledby="lukelliChatTitle">
+
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="lukelliChatTitle">Ask Lukelli</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
+                aria-label="Close"></button>
+    </div>
+
+    <!-- Chat body: the conversation on top, the question box at the bottom (layout set in chatbot.css under .chat-body)
+         Bootstrap: Offcanvas (offcanvas-body) + Flex (d-flex, flex-column) -->
+    <div class="offcanvas-body chat-body d-flex flex-column">
+
+        <!-- Conversation: static/js/chatbot.js adds each message here
+             role="log" and aria-live="polite" make screen readers read each new answer when it arrives -->
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Chat conversation"></div>
+
+        <!-- Question form: chatbot.js sends the question to the /api/chatbot route in app.py without reloading the page
+             data-api-url gives chatbot.js the route's address from url_for
+             Bootstrap: Forms (form-control) + Buttons (btn btn-primary) + Flex (d-flex, gap-2) + Spacing (mt-3) -->
+        <form class="chat-form d-flex gap-2 mt-3" id="chatForm" data-api-url="{{ url_for('chatbotApi') }}">
+            <label for="chatInput" class="visually-hidden">Your question</label>
+            <input type="text" id="chatInput" class="form-control" maxlength="500" autocomplete="off"
+                   placeholder="Ask a question">
+            <button type="submit" class="btn btn-primary" id="chatSend">Send</button>
+        </form>
+
+        <!-- Chat controls (Chatbot Integration slides: "Clear chat and End chat controls reset the conversation")
+             Clear chat starts a new conversation; End chat also closes the panel
+             Bootstrap: Buttons (btn-link) + Flex (d-flex, justify-content-between) -->
+        <div class="chat-controls d-flex justify-content-between mt-2">
+            <button type="button" class="btn btn-link p-0" id="chatClear">Clear chat</button>
+            <button type="button" class="btn btn-link p-0" id="chatEnd">End chat</button>
+        </div>
+
+        <!-- Reminder that answers come from an AI assistant -->
+        <p class="chat-note mt-2 mb-0">Lukelli's Assistant is AI and can make mistakes.</p>
+    </div>
+
+</div>
+
+<!-- Bootstrap JavaScript (from Bootstrap's Quick Start documentation, step 2; needed for the mobile menu, dropdown, and chatbot panel)
+     Source: getbootstrap.com/docs/5.3/getting-started/introduction/ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+<!-- Chatbot script in its own file, loaded after Bootstrap because End chat uses Bootstrap's Offcanvas to close the panel
+     (Chatbot Integration slides: "Separate .js file to control chatbot interactivity") -->
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+
+</body>
+</html>

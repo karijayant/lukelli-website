@@ -1,0 +1,83 @@
+{% extends "base/customer-side_base.html" %}
+
+{# Leave a Review (customer-review.html): extends the customer-side base template (base/customer-side_base.html), which supplies
+   the shared head, Bootstrap links, navigation bar, hero banner, main container, footer, Ask Lukelli chatbot, and Bootstrap script;
+   this file only fills in the page's own blocks (tab title, banner heading and subtitle, and page content) #}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title #}
+{% block page_title %}Leave a Review | Lukelli{% endblock %}
+
+{# Hero Banner: fills in the base template's heading and subtitle (the base supplies the walnut banner and lead mb-0) #}
+{% block page_head %}Leave a Review{% endblock %}
+{% block hero_subtitle %}Tell us how we did!{% endblock %}
+
+
+{# Main container (supplied by the base template): Specific Page Content for the Leave a Review page #}
+{% block page_content %}
+    <!-- One centered column (6 of 12 on large screens, full width on smaller screens) -->
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+
+            <!-- Review form (Submit Review sends it to the customerReview route in app.py, which saves the rating, review type,
+                 and optional written review to the CustomerReview table) -->
+            <form action="{{ url_for('customerReview') }}" method="post" class="card p-4 quote-form">
+
+                <!-- Review type selector -->
+                <label for="review-type" class="form-label">What are you reviewing?</label>
+                <select id="review-type" name="review_type" class="form-select mb-4" required>
+                    <option value="">Choose one</option>
+                    <option value="Accent wall">Custom accent wall</option>
+                    <option value="Merchandise">Store order</option>
+                </select>
+
+                <!-- Star rating selector (1 to 5; &#9733; is a filled star and &#9734; is an empty star) -->
+                <fieldset class="mb-4">
+                    <legend class="form-label fs-6">Your rating</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="rating" id="rating-5" value="5" required>
+                        <label class="form-check-label" for="rating-5">
+                            <span class="star-rating">&#9733;&#9733;&#9733;&#9733;&#9733;</span> 5 out of 5
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="rating" id="rating-4" value="4" required>
+                        <label class="form-check-label" for="rating-4">
+                            <span class="star-rating">&#9733;&#9733;&#9733;&#9733;&#9734;</span> 4 out of 5
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="rating" id="rating-3" value="3" required>
+                        <label class="form-check-label" for="rating-3">
+                            <span class="star-rating">&#9733;&#9733;&#9733;&#9734;&#9734;</span> 3 out of 5
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="rating" id="rating-2" value="2" required>
+                        <label class="form-check-label" for="rating-2">
+                            <span class="star-rating">&#9733;&#9733;&#9734;&#9734;&#9734;</span> 2 out of 5
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="rating" id="rating-1" value="1" required>
+                        <label class="form-check-label" for="rating-1">
+                            <span class="star-rating">&#9733;&#9734;&#9734;&#9734;&#9734;</span> 1 out of 5
+                        </label>
+                    </div>
+                </fieldset>
+
+                <!-- Optional written review (no "required", so customers can submit a rating without typing anything;
+                     maxlength limits it to 1,000 characters; aria-describedby links the hint below to the box for screen readers) -->
+                <label for="review-text" class="form-label">Share your experience <span
+                        class="text-muted-lukelli fw-normal">(optional)</span></label>
+                <textarea id="review-text" name="review_text" class="form-control" rows="5" maxlength="1000"
+                          aria-describedby="review-text-help"></textarea>
+                <div id="review-text-help" class="form-text mb-4">Up to 1,000 characters.</div>
+
+                <!-- Submit button -->
+                <button type="submit" class="btn btn-primary">Submit Review</button>
+
+            </form>
+
+        </div>
+    </div>
+{% endblock %}

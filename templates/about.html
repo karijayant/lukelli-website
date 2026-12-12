@@ -1,0 +1,136 @@
+{% extends "base/customer-side_base.html" %}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title #}
+{% block page_title %}Lukelli | About{% endblock %}
+
+{# Navigation Section: fills in the About link's block with "active" to turn it gold #}
+{% block about_active %}active{% endblock %}
+
+{# Hero Banner: fills in the base template's heading and subtitle (the base supplies the walnut banner and lead mb-0) #}
+{% block page_head %}About Lukelli{% endblock %}
+{% block hero_subtitle %}Your Space, Our Touch{% endblock %}
+
+
+{# Main container (supplied by the base template): Specific Page Content for the About page #}
+{% block page_content %}
+    <!-- Company history and owner background -->
+    <section class="mb-5">
+        <!-- Uneven columns: 3 + 9 = 12 on medium screens and up, stacked on phones -->
+        <div class="row g-4 align-items-center">
+
+            <!-- Owner photo -->
+            <div class="col-md-3">
+                <!-- OWNER PHOTO: save the photo of Luka as static/images/owner.jpg -->
+                <img src="{{ url_for('static', filename='images/owner.jpg') }}" alt="Luka Nikolava, owner of Lukelli"
+                     class="img-fluid">
+            </div>
+
+            <!-- History and owner background (confirm details with Luka before final submission) -->
+            <div class="col-md-9">
+                <!-- Small gold label above the heading (set in style.css under .eyebrow) -->
+                <p class="eyebrow">Our Story</p>
+                <h2>Handcrafted in Bethesda, Maryland</h2>
+                <p>Lukelli is a small, owner-operated woodworking studio based in Bethesda, Maryland. Alongside
+                    custom woodworking and carpentry, Lukelli specializes in 3D parametric accent walls: sculpted
+                    wood surfaces that combine architectural design with hand craftsmanship. Lukelli creates walls
+                    for homeowners and for spaces such as podcast studios, creative agencies, offices, bars,
+                    event venues, and coworking spaces.</p>
+
+                <!-- Owner background (gold line on the left set in style.css under .intro-services) -->
+                <div class="intro-services">
+                    <h3 class="h5">Meet the Owner</h3>
+                    <p class="mb-0">Luka Nikolava owns and runs Lukelli and is involved in every project from
+                        start to finish. He reviews each quote request himself, works with customers on their
+                        designs, oversees the fabrication of every wall, and personally completes the
+                        installation. When you work with Lukelli, you work directly with the person behind
+                        your wall.</p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Company philosophy and approach to craftsmanship -->
+    <section class="mb-5">
+        <!-- Two equal columns: 6 + 6 = 12 on medium screens and up (h-100 keeps the cards the same height) -->
+        <div class="row g-4">
+
+            <!-- Philosophy of Lukelli -->
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <p class="eyebrow">What We Believe</p>
+                    <h2 class="h4">Our Philosophy</h2>
+                    <p>We believe every space deserves a personal touch. No two rooms are the same, so no two
+                        Lukelli walls are the same either. Each accent wall is made to order around your wall
+                        dimensions, your choice of material, and the design that fits your style, so the
+                        finished piece feels like it was always meant to be there.</p>
+                    <p class="mb-0">For customers who want something ready to go, our store offers floating
+                        shelves, sound diffusing panels, and wall mirrors made with the same care.</p>
+                </div>
+            </div>
+
+            <!-- Craftsmanship (ordered list because the steps happen in this order) -->
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <p class="eyebrow">How We Work</p>
+                    <h2 class="h4">Our Craftsmanship</h2>
+                    <p>Every custom wall combines modern technology with handwork:</p>
+                    <ol class="mb-0">
+                        <li><strong>Design:</strong> we shape the pattern around your space, from Linear Fin
+                            and Waveform to Ripple and Faceted designs.
+                        </li>
+                        <li><strong>Precision cutting:</strong> each piece is cut with computer numerical
+                            control (CNC) tools for clean, exact detail.
+                        </li>
+                        <li><strong>Hand finishing:</strong> every surface is finished by hand in natural wood,
+                            stained wood, black, white, blue, or a custom color.
+                        </li>
+                        <li><strong>Installation:</strong> Luka installs the finished wall at your home or business.
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Service area and contact information (sample details until the ChatbotKnowledgeBase table is connected) -->
+    <section class="section-cream mb-5">
+        <!-- Two equal columns on medium screens and up, stacked on phones -->
+        <div class="row g-4">
+
+            <!-- Service area and travel factor -->
+            <div class="col-md-6">
+                <h2>Service Area</h2>
+                <p>Lukelli designs and installs accent walls for homes and businesses throughout
+                    Washington, D.C., Maryland, and Virginia.</p>
+                <p class="mb-0">Projects more than 30 miles from our Bethesda studio include a travel factor
+                    in the quote. Pre-built store items are shipped by a third-party carrier.</p>
+            </div>
+
+            <!-- Contact information (email and phone links open the mail or phone app) -->
+            <div class="col-md-6">
+                <h2>Contact Us</h2>
+                <p>Have a question about a project or an order? We would love to hear from you.</p>
+                <address class="mb-0">
+                    Bethesda, MD<br>
+                    <a href="mailto:info@lukelli.com">info@lukelli.com</a><br>
+                    <a href="tel:+12029600890">(202) 960-0890</a>
+                </address>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Links to the first page of each business process (quote request and store) -->
+    <section class="text-center">
+        <h2>Ready to Get Started?</h2>
+        <p class="text-muted-lukelli">Tell us about your space for a preliminary estimate, or browse pieces
+            that are ready to ship.</p>
+        <!-- Buttons side by side, wrapping onto two lines on phones (gap-3 adds space between them) -->
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+            <a href="{{ url_for('quoteRequest') }}" class="btn btn-primary">Request an Accent Wall Quote</a>
+            <a href="{{ url_for('store') }}" class="btn btn-outline-primary">Shop the Store</a>
+        </div>
+    </section>
+{% endblock %}

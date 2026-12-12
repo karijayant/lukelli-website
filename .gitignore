@@ -1,0 +1,14 @@
+# Database file made by create_db.py (each computer makes its own copy)
+instance/
+*.db
+
+# Python cache files
+__pycache__/
+
+# Local credentials and development environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+*.py[cod]

@@ -1,0 +1,1046 @@
+/* Main External style sheet (style.css)
+   --> Linked on every page right after Bootstrap, so these customer CSS rules override Bootstrap's default look.
+   Organized by where each style is used:
+     --> Part 1 Shared styles (customer and admin pages)    sections 1-10
+     --> Part 2 Customer side (customer-side_base.html)     sections 11-18 (the Ask Lukelli button and chat panel are in chatbot.css)
+     --> Part 3 Admin side (admin-side_base.html)           sections 20-24
+     --> Part 4 Small screens (must stay last in the file)  section 25
+
+
+/* ==================== PART 1: SHARED STYLES (customer and admin pages) ==================== */
+
+
+/* ---------- 1. Colors ---------- */
+
+/* Website color palette (walnut and oak): each color is saved once here and used everywhere with var(--name),
+   so changing a hex code here recolors that shade across the whole site */
+:root {
+    --lukelli-dark: #2e2017; /* dark walnut: footer, headings, admin sidebar */
+    --lukelli-brown: #4b2f23; /* walnut: primary buttons */
+    --lukelli-gold: #b98d55; /* oak gold: accents, active links, small labels */
+    --lukelli-cream: #f7f2ec; /* cream panels */
+    --lukelli-sand: #f3eae1; /* product image backgrounds */
+    --lukelli-white: #ffffff;
+    --lukelli-border: #e6ddd2; /* card and field borders */
+    --lukelli-text: #2b211b; /* body text */
+    --lukelli-muted: #7a6e66; /* secondary text */
+    --lukelli-blue: #4d7187; /* slate blue: regular links */
+    --lukelli-light: #eadfd2; /* light text and links on dark backgrounds */
+    --lukelli-light-muted: #d9cdbf; /* softer text on dark backgrounds */
+}
+
+
+/* ---------- 2. General Text, Links, and Panels ---------- */
+
+/* Whole page: Website font, white background, dark brown text, and line spacing;
+   the flex column stacks the navigation, page content, and footer, and the page is at least as tall as the screen */
+body {
+    font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+    /*Helvetica Neue: the main font, built into Macs and iPhones.
+           Arial: used on most Windows computers, which don’t have Helvetica Neue; Helvetica, then any sans-serif font: last-resort backup*/
+    background-color: var(--lukelli-white);
+    color: var(--lukelli-text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Main page content grows to fill leftover space, keeping the footer at the bottom of the screen on short pages */
+main {
+    flex: 1 0 auto;
+}
+
+/* All headings: dark walnut and semibold */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--lukelli-dark);
+    font-weight: 600;
+}
+
+/* Page title size (rem = times the normal text size) */
+h1 {
+    font-size: 2.5rem;
+}
+
+/* Section heading size */
+h2 {
+    font-size: 1.6rem;
+}
+
+/* Secondary text in muted gray (product types, descriptions, dates) */
+.text-muted-lukelli {
+    color: var(--lukelli-muted);
+}
+
+/* Small gold label above a heading (e.g., "ORDERS" above "Merchandise Orders"): small, semibold, all caps, spread-out letters */
+.eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--lukelli-gold);
+    margin-bottom: 4px;
+}
+
+/* Regular links: slate blue */
+a {
+    color: var(--lukelli-blue);
+}
+
+/* Links turn gold when the mouse is over them */
+a:hover {
+    color: var(--lukelli-gold);
+}
+
+/* Cream panels for page sections (also the admin main content area): cream background, rounded corners, space inside */
+.section-cream {
+    background-color: var(--lukelli-cream);
+    border-radius: 10px;
+    padding: 32px;
+}
+
+/* Rounded corners on images using Bootstrap's img-fluid (which shrinks an image to fit its column) */
+.img-fluid {
+    border-radius: 8px;
+}
+
+
+/* ---------- 3. Buttons ---------- */
+
+/* All buttons: slightly rounded corners, roomier padding, medium-weight text */
+.btn {
+    border-radius: 6px;
+    padding: 10px 20px;
+    font-weight: 500;
+}
+
+/* Primary buttons (main action, e.g., Add to Cart, Save): solid walnut with white text instead of Bootstrap's blue */
+.btn-primary {
+    background-color: var(--lukelli-brown);
+    border-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+}
+
+/* Secondary buttons (e.g., View Details, Filter): walnut outline and text, no fill */
+.btn-outline-primary {
+    background-color: transparent;
+    border-color: var(--lukelli-brown);
+    color: var(--lukelli-brown);
+}
+
+/* Primary buttons darken to dark walnut when hovered or selected with the Tab key
+   (.btn.btn-primary is more specific than Bootstrap's rule, so ours wins) */
+.btn.btn-primary:hover,
+.btn.btn-primary:focus-visible {
+    background-color: var(--lukelli-dark);
+    border-color: var(--lukelli-dark);
+    color: var(--lukelli-white);
+}
+
+/* Secondary buttons fill in with walnut when hovered or selected with the Tab key */
+.btn.btn-outline-primary:hover,
+.btn.btn-outline-primary:focus-visible {
+    background-color: var(--lukelli-brown);
+    border-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+}
+
+/* Buttons while being clicked, and the selected outline button (e.g., the open tab on Staff Records): dark walnut */
+.btn.btn-primary:active,
+.btn.btn-outline-primary:active,
+.btn.btn-outline-primary.active {
+    background-color: var(--lukelli-dark);
+    border-color: var(--lukelli-dark);
+    color: var(--lukelli-white);
+}
+
+/* Walnut ring around a button selected with the Tab key (rgba = walnut at 50% see-through) */
+.btn.btn-primary:focus-visible,
+.btn.btn-outline-primary:focus-visible {
+    box-shadow: 0 0 0 0.25rem rgba(75, 47, 35, 0.5);
+}
+
+/* Disabled primary buttons look flat gray so they can't be mistaken for clickable buttons
+   (e.g., Add to Cart on a sold-out product, Proceed to Checkout during a stock error)
+   :disabled (colon) = a <button> with the disabled attribute
+   .disabled (dot) = a link with Bootstrap's disabled class (links can't use the disabled attribute)
+   The comma applies the same gray styles to both */
+.btn.btn-primary:disabled,
+.btn.btn-primary.disabled {
+    background-color: #a89a90;
+    border-color: #a89a90;
+    color: var(--lukelli-white);
+}
+
+/* Disabled secondary buttons: light gray outline and text */
+.btn.btn-outline-primary:disabled {
+    border-color: #d8cfc7;
+    color: #a89a90;
+}
+
+
+/* ---------- 4. Forms ---------- */
+
+/* Text boxes and dropdowns: thin tan border and rounded corners */
+.form-control,
+.form-select {
+    border: 1px solid var(--lukelli-border);
+    border-radius: 6px;
+}
+
+/* The field being typed in gets a gold border and soft gold glow instead of Bootstrap's blue */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--lukelli-gold);
+    box-shadow: 0 0 0 0.2rem rgba(185, 141, 85, 0.2);
+}
+
+/* Field labels: dark walnut, medium weight */
+.form-label {
+    color: var(--lukelli-dark);
+    font-weight: 500;
+}
+
+
+/* ---------- 5. Cards ---------- */
+
+/* Cards (product cards, quote details, admin panels): white box, thin tan border, rounded corners
+   (overflow: hidden trims photos to the rounded corners) */
+.card {
+    background-color: var(--lukelli-white);
+    border: 1px solid var(--lukelli-border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* Card headings (product names, panel titles): dark walnut, semibold */
+.card-title {
+    color: var(--lukelli-dark);
+    font-weight: 600;
+}
+
+
+/* ---------- 6. Labels, Ratings, and Thumbnails ---------- */
+
+/* Stock labels ("In stock", "Only 2 left", "Sold out") on store and inventory pages: small pill-shaped tags
+   (inline-block allows padding; the large radius rounds the ends) */
+.stock-label {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+/* In stock: green */
+.stock-in {
+    background-color: #e3ede2;
+    color: #3f6b43;
+}
+
+/* Low stock: orange */
+.stock-low {
+    background-color: #fbeedb;
+    color: #a3622a;
+}
+
+/* Sold out: gray */
+.stock-out {
+    background-color: #efeae6;
+    color: var(--lukelli-muted);
+}
+
+/* Quote and order status labels on customer and admin pages (same terms as the SOW and ERD):
+   same pill shape as the stock labels; each status below only sets its colors */
+.status-label {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 3px 12px;
+    border-radius: 20px;
+}
+
+/* Pending Review: light gold */
+.status-pending-review {
+    background-color: #f7efe0;
+    color: #8a6a35;
+}
+
+/* Additional Information Required: orange */
+.status-info-required {
+    background-color: #fbeedb;
+    color: #a3622a;
+}
+
+/* Approved and Payment Confirmed: blue */
+.status-approved,
+.status-payment-confirmed {
+    background-color: #e6eef5;
+    color: #3d5f7a;
+}
+
+/* Accepted and Order Received: purple */
+.status-accepted,
+.status-order-received {
+    background-color: #ede6f3;
+    color: #5e4878;
+}
+
+/* Paid: green */
+.status-paid {
+    background-color: #e3ede2;
+    color: #3f6b43;
+}
+
+/* Declined: red */
+.status-declined {
+    background-color: #f6e3e0;
+    color: #9a3d32;
+}
+
+/* Gold star ratings (homepage and admin Reviews page; letter-spacing adds space between stars) */
+.star-rating {
+    color: var(--lukelli-gold);
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+}
+
+/* Small square product photos in tables (cart and admin inventory), cropped to fit with a sand background while loading */
+.product-thumb {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 6px;
+    background-color: var(--lukelli-sand);
+}
+
+
+/* ---------- 7. Notifications ---------- */
+
+/* Notifications, the read-only banner, and success messages: white box with a gold line on the left */
+.alert-lukelli {
+    background-color: var(--lukelli-white);
+    border: 1px solid var(--lukelli-border);
+    border-left: 4px solid var(--lukelli-gold);
+    color: var(--lukelli-text);
+}
+
+/* Payment confirmed and success messages: green-gray left line instead of gold */
+.alert-lukelli.alert-confirmed {
+    border-left-color: #5e7257;
+}
+
+/* Admin side: added, updated, or approved messages: light green box with a green line on the left */
+.alert-lukelli.alert-created {
+    background-color: #eef3ec;
+    border-color: #cfdcca;
+    border-left-color: #5e7257;
+}
+
+/* Admin side: deleted or removed messages: light red box with a red line on the left */
+.alert-lukelli.alert-removed {
+    background-color: #f8ecea;
+    border-color: #e6c9c4;
+    border-left-color: #a4473d;
+}
+
+/* Notifications box on Merchandise Orders and the Quote Dashboard: one box at the top with a count, and the color tells the owner how urgent it is
+   (same red, gold, and green as the admin messages above) */
+.notification-box {
+    border-left: 4px solid var(--lukelli-border);
+}
+
+/* Red: new notifications came in since the owner last opened the box */
+.notification-box.notification-new {
+    background-color: #f8ecea;
+    border-left-color: #a4473d;
+}
+
+/* Gold/yellow: nothing new, but some are still unresolved (seen, but the order hasn't been opened yet) */
+.notification-box.notification-unresolved {
+    background-color: #fbf3e6;
+    border-left-color: var(--lukelli-gold);
+}
+
+/* Green: all caught up */
+.notification-box.notification-clear {
+    border-left-color: #5e7257;
+}
+
+/* The count pill next to "Notifications" (e.g., "3 new" or "3 unresolved"), and the small New tag on each new notification */
+.notification-count {
+    border-radius: 999px;
+    color: var(--lukelli-white);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    vertical-align: middle;
+}
+
+.notification-count-new {
+    background-color: #a4473d;
+}
+
+.notification-count-unresolved {
+    background-color: var(--lukelli-gold);
+}
+
+.notification-count-clear {
+    background-color: #5e7257;
+}
+
+/* Quotes by Status links on the Quote Dashboard: the same status pills, as links that filter the report;
+   the pill keeps its own colors (no link underline), and the applied one gets a dark outline */
+.status-link {
+    text-decoration: none;
+    border: 1px solid transparent;
+}
+
+.status-link:hover {
+    border-color: var(--lukelli-border);
+}
+
+.status-link.status-link-active {
+    border-color: var(--lukelli-dark);
+}
+
+/* "All" pill: neutral cream */
+.status-all {
+    background-color: var(--lukelli-cream);
+    color: var(--lukelli-text);
+}
+
+/* The opened list scrolls inside the box once it gets long, so it never pushes the report too far down the page */
+.notification-list {
+    max-height: 24rem;
+    overflow-y: auto;
+}
+
+
+/* ---------- 8. Tables ---------- */
+
+/* Admin and cart table column headings: small, semibold, all-caps gray text on a cream strip */
+.admin-table thead th,
+.cart-table thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--lukelli-muted);
+    background-color: var(--lukelli-cream);
+}
+
+/* Narrow number fields in tables: stock (admin inventory) and quantity (cart) */
+.stock-input,
+.quantity-input {
+    max-width: 90px;
+}
+
+/* Store status dropdown on Manage Products: narrow enough to sit beside its Save button in the table cell,
+   wide enough to show the full word "Discontinued" */
+.status-select {
+    max-width: 160px;
+}
+
+/* ---------- 9. Progress Steps ---------- */
+
+/* Step bar on the quote request, cart, checkout, and admin quote pages: walnut line above finished and current steps */
+.quote-progress-active {
+    border-top: 4px solid var(--lukelli-brown);
+}
+
+/* Tan line above steps not reached yet */
+.quote-progress-pending {
+    border-top: 4px solid var(--lukelli-border);
+}
+
+
+/* ---------- 10. Account Card ---------- */
+
+/* Centered card on the shared Sign In and Sign Out pages: white box, tan border, rounded corners, max 480px wide */
+.account-card {
+    max-width: 480px;
+    background-color: var(--lukelli-white);
+    border: 1px solid var(--lukelli-border);
+    border-radius: 10px;
+    padding: 40px;
+}
+
+
+/* ==================== PART 2: CUSTOMER SIDE (pages that extend customer-side_base.html) ==================== */
+
+
+/* ---------- 11. Navigation ---------- */
+
+/* Navigation bar: white with a thin line along the bottom */
+.navbar {
+    background-color: var(--lukelli-white);
+    border-bottom: 1px solid var(--lukelli-border);
+    padding: 15px 0;
+}
+
+/* Logo in the navigation bar (height: auto keeps its proportions) */
+.site-logo {
+    width: 160px;
+    height: auto;
+}
+
+/* Navigation links: dark walnut with space between each link */
+.navbar .nav-link {
+    color: var(--lukelli-dark);
+    font-weight: 500;
+    margin-left: 12px;
+}
+
+/* Link under the mouse, and the current page's link, turn gold
+   (each page marks its own link "active" through its block in the base template) */
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    color: var(--lukelli-gold);
+}
+
+/* Accent Walls dropdown menu: tan border instead of Bootstrap's gray */
+.dropdown-menu {
+    border: 1px solid var(--lukelli-border);
+    border-radius: 6px;
+}
+
+/* Dropdown option under the mouse gets a cream background */
+.dropdown-item:hover {
+    background-color: var(--lukelli-cream);
+    color: var(--lukelli-dark);
+}
+
+
+/* ---------- 12. Hero Banner ---------- */
+
+/* Hero banner (large title section at the top of customer pages): accent wall photo behind a 75% walnut layer so the
+   white text is readable; same minimum height on every page; the flex column centers the title, subtitle, and buttons
+   (background-color is a backup if the photo can't load)
+        rgba = red, green, blue, and alpha (alpha controls transparency and opacity)*/
+.hero-section {
+    background-color: var(--lukelli-dark);
+    background-image: linear-gradient(rgba(46, 32, 23, 0.65), rgba(46, 32, 23, 0.65)),
+    url('/static/images/projects/ripple-home-office.jpg');
+    background-size: cover;
+    background-position: center 25%;
+    color: var(--lukelli-white);
+    min-height: 280px;
+    padding: 48px 40px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Space between the hero banner buttons (homepage) */
+.hero-section .btn {
+    margin: 0 8px 8px;
+}
+
+/* White headings and text inside the banner (overrides the dark heading color) */
+.hero-section h1,
+.hero-section h2,
+.hero-section p {
+    color: var(--lukelli-white);
+}
+
+/* Banner titles: same size and regular weight on every page (overrides Bootstrap's display-4) */
+.hero-section h1 {
+    font-size: 3rem;
+    font-weight: 400;
+}
+
+/* Banner subtitles: regular weight with a soft shadow so the text stands out from the photo */
+.hero-section p {
+    font-size: 1.15rem;
+    font-weight: 400;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Gold label above a banner title (available for banners; no page uses it yet) */
+.hero-section .eyebrow {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--lukelli-gold);
+    margin-bottom: 8px;
+}
+
+
+/* ---------- 13. Homepage ---------- */
+
+/* Homepage introduction: gold line to the left of our two services */
+.intro-services {
+    border-left: 3px solid var(--lukelli-gold);
+    padding-left: 24px;
+}
+
+
+/* ---------- 14. Store and Product Photos ---------- */
+
+/* Product, design pattern, and gallery photos all share a 4:3 shape
+   (object-fit: cover fills the shape without stretching; extra edges are trimmed) */
+.card-img-top,
+.quote-photo,
+.gallery-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+/* Sand background behind product photos (shows while a photo loads) */
+.card-img-top {
+    background-color: var(--lukelli-sand);
+}
+
+/* Prices (store, homepage, product details, cart): larger dark walnut text */
+.price {
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--lukelli-dark);
+}
+
+
+/* ---------- 15. Quote Request ---------- */
+
+/* Photo spaces for design and material options */
+.quote-photo-placeholder {
+    background-color: var(--lukelli-sand);
+    color: var(--lukelli-dark);
+    border-radius: 6px;
+}
+
+/* Rounded corners on the design pattern photos (size set in section 14) */
+.quote-photo {
+    border-radius: 6px;
+}
+
+/* Quote form section headings (the legend is the title of each group of fields) */
+.quote-form legend {
+    color: var(--lukelli-dark);
+    font-weight: 600;
+}
+
+/* Selected design and material radio buttons: walnut instead of Bootstrap's blue */
+.quote-form .form-check-input:checked {
+    background-color: var(--lukelli-brown);
+    border-color: var(--lukelli-brown);
+}
+
+
+/* ---------- 16. My Quotes (quote-status.html) ---------- */
+/* Every rule starts with .customer-quotes-page (a class only this page has), so these styles don't affect other pages */
+
+/* Border around the My Quotes table */
+.customer-quotes-page .customer-quotes-table {
+    border: 1px solid var(--lukelli-border);
+    border-radius: 10px;
+}
+
+/* Table cells: body text color, light borders, and extra spacing */
+.customer-quotes-page .table th,
+.customer-quotes-page .table td {
+    color: var(--lukelli-text);
+    border-color: var(--lukelli-border);
+    padding: 18px 16px;
+}
+
+/* Column headings on a cream background */
+.customer-quotes-page .table thead th {
+    background-color: var(--lukelli-cream);
+    color: var(--lukelli-dark);
+}
+
+/* Smaller View buttons in the table */
+.customer-quotes-page .table .btn {
+    padding: 6px 14px;
+}
+
+
+/* ---------- 17. Quote Portal ---------- */
+/* Quote Portal, Quote Decision, Deposit Confirmation, Order Confirmation, and Quote Clarify
+   (their content is wrapped in class="quote-portal", so these styles only affect those pages) */
+
+/* Progress steps: tan line above each step and small gray text (steps not reached yet) */
+.quote-portal .portal-step {
+    border-top: 3px solid var(--lukelli-border);
+    padding-top: 10px;
+    font-size: 0.85rem;
+    color: var(--lukelli-muted);
+}
+
+/* Step number or check mark circle (made round by Bootstrap's rounded-circle class in the HTML) */
+.quote-portal .portal-step-marker {
+    width: 22px;
+    height: 22px;
+    background-color: var(--lukelli-border);
+    color: var(--lukelli-text);
+}
+
+/* Finished steps: gold line */
+.quote-portal .portal-step.is-complete {
+    border-color: var(--lukelli-gold);
+    color: var(--lukelli-text);
+}
+
+/* Finished steps: gold circle */
+.quote-portal .is-complete .portal-step-marker {
+    background-color: var(--lukelli-gold);
+    color: var(--lukelli-dark);
+}
+
+/* Current step: walnut line and bold text so it stands out */
+.quote-portal .portal-step.is-current {
+    border-color: var(--lukelli-brown);
+    color: var(--lukelli-dark);
+    font-weight: 600;
+}
+
+/* Current step: walnut circle with white text */
+.quote-portal .is-current .portal-step-marker {
+    background-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+}
+
+/* Line under each card heading */
+.quote-portal .portal-card-heading {
+    border-bottom: 1px solid var(--lukelli-border);
+}
+
+/* Label and value rows with a line between them (> div means only the rows directly inside the list) */
+.quote-portal .portal-details > div {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--lukelli-border);
+}
+
+/* No line under the last row */
+.quote-portal .portal-details > div:last-child {
+    border-bottom: none;
+}
+
+/* Row labels in regular gray text (dt is bold by default) */
+.quote-portal .portal-details dt {
+    font-weight: 400;
+    color: var(--lukelli-muted);
+}
+
+/* Cream total box and button strip */
+.quote-portal .portal-total,
+.quote-portal .portal-actions {
+    background-color: var(--lukelli-cream);
+}
+
+/* Rounded corners on the total box */
+.quote-portal .portal-total {
+    border-radius: 8px;
+}
+
+/* Line above the button strip */
+.quote-portal .portal-actions {
+    border-top: 1px solid var(--lukelli-border);
+}
+
+/* Gold border on the clarification and next steps cards */
+/* Numbered walnut circles on the "What Happens Next" steps (deposit and order confirmation pages) */
+.quote-portal .next-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.quote-portal .portal-clarification {
+    border-color: var(--lukelli-gold);
+}
+
+/* Cream heading strip on those cards */
+.quote-portal .portal-clarification .portal-card-heading {
+    background-color: var(--lukelli-cream);
+}
+
+
+/* ---------- 18. Footer ---------- */
+
+/* Footer on every customer page: dark walnut, rounded on the top corners only */
+.site-footer {
+    background-color: var(--lukelli-dark);
+    color: var(--lukelli-light-muted);
+    margin-top: 40px;
+    padding: 40px 32px;
+    border-radius: 10px 10px 0 0;
+}
+
+/* Footer column headings ("Contact Lukelli", "Quick Links"): small, white, all caps */
+.site-footer h2 {
+    color: var(--lukelli-white);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* Footer links: light text, no underline */
+.site-footer a {
+    color: var(--lukelli-light);
+    text-decoration: none;
+}
+
+/* Footer links turn white and underlined on hover */
+.site-footer a:hover {
+    color: var(--lukelli-white);
+    text-decoration: underline;
+}
+
+/* ==================== PART 3: ADMIN SIDE (pages that extend admin-side_base.html) ==================== */
+/* Must stay below the Buttons section: some admin links use both btn and admin-action, and the later rule wins */
+
+
+/* ---------- 20. Sidebar ---------- */
+
+/* Admin sidebar: dark walnut panel on the left of every admin page, at least the full screen height
+   (the flex column stacks the logo, menu, and signed-in user from top to bottom) */
+.admin-sidebar {
+    background-color: var(--lukelli-dark);
+    color: var(--lukelli-light-muted);
+    padding: 28px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Sidebar stays in place while the page scrolls (tablets and computers, 768px and wider; Bootstrap's md size, where the
+   sidebar sits beside the page instead of above it). Before this, the sidebar scrolled away with long pages.
+     position: sticky + top: 0  = once the page scrolls, the sidebar sticks to the top of the window
+     height: 100vh               = exactly one screen tall, so the signed-in user box is always visible at the bottom
+     align-self: flex-start      = needed inside Bootstrap's row (a flexbox), or the column stretches to the page's full height
+                                   and has nothing to stick to
+     overflow-y: auto            = on a very short window, the menu scrolls inside the sidebar instead of getting cut off
+   On phones the menu stays stacked above the page, so this rule doesn't apply there */
+@media (min-width: 768px) {
+    .admin-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        align-self: flex-start;
+        overflow-y: auto;
+    }
+}
+
+/* Small uppercase "MENU" label */
+.admin-sidebar h2 {
+    color: #8f7f72;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 24px 0 6px;
+}
+
+/* Sidebar links: full-width rows (space-between pushes the notification count to the right) */
+.admin-sidebar a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--lukelli-light);
+    text-decoration: none;
+    padding: 10px 12px;
+    border-radius: 6px;
+}
+
+/* Sidebar logo: fixed width, shrinks if the sidebar is narrower, keeps its proportions */
+.admin-logo {
+    width: 180px;
+    max-width: 100%;
+    height: auto;
+}
+
+/* Sidebar logo link (back to the homepage): no menu-link padding */
+.admin-sidebar a.admin-logo-link {
+    padding: 0;
+}
+
+/* Sidebar logo link: no walnut hover box behind the logo */
+.admin-sidebar a.admin-logo-link:hover {
+    background-color: transparent;
+}
+
+/* Link under the mouse, and the current page's link, get a walnut background
+   (each admin page marks its own link "active" through its block in the base template) */
+.admin-sidebar a:hover,
+.admin-sidebar a.active {
+    background-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+}
+
+/* Log Out link below the menu: muted tan with extra space above */
+.admin-sidebar a.admin-logout {
+    margin-top: 10px;
+    color: #b9a48f;
+}
+
+/* Notification count next to Quotes and Orders: gold circle with the number centered */
+.admin-badge {
+    background-color: var(--lukelli-gold);
+    color: var(--lukelli-white);
+    font-size: 0.7rem;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Signed-in user at the bottom of the sidebar (margin-top: auto pushes it to the bottom) */
+.admin-user {
+    margin-top: auto;
+    padding: 16px 12px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Initials circle next to the signed-in user's name (flex-shrink: 0 keeps it from getting squeezed) */
+.admin-avatar {
+    background-color: var(--lukelli-gold);
+    color: var(--lukelli-white);
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+
+/* ---------- 21. Dashboard Figures ---------- */
+
+/* Large numbers on summary cards (e.g., monthly sales) */
+.summary-figure {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--lukelli-dark);
+    margin-bottom: 0;
+}
+
+
+/* Analytics Dashboard color key: a small square before each section heading in that business process's chart color
+   (the same colors as MERCHANDISE_COLOR and QUOTE_COLOR in app.py) */
+.chart-key {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 3px;
+    margin-right: 0.5rem;
+}
+
+.chart-key-merchandise {
+    background-color: #4b2f23;
+}
+
+.chart-key-quotes {
+    background-color: #4d7187;
+}
+
+
+/* ---------- 22. Admin Tables and Actions ---------- */
+
+/* Smaller buttons in admin tables */
+.admin-table .btn {
+    padding: 4px 12px;
+    font-size: 0.85rem;
+}
+
+/* Edit, Delete, View, and Remove actions: plain bold text instead of a full button */
+.admin-action {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--lukelli-dark);
+    text-decoration: none;
+}
+
+/* Remove and Delete in red-brown */
+.admin-action-remove {
+    color: #a9553a;
+}
+
+
+/* ---------- 23. Detail Pages and Uploads ---------- */
+
+/* Label and value rows on admin detail pages, with a line under each */
+.detail-row {
+    border-bottom: 1px solid var(--lukelli-border);
+    padding: 10px 0;
+}
+
+/* No line under the last row */
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+/* Photo upload box on Edit Product: cream box with a dashed border */
+.upload-box {
+    border: 1px dashed var(--lukelli-border);
+    border-radius: 8px;
+    background-color: var(--lukelli-cream);
+    padding: 16px;
+    text-align: center;
+
+}
+
+/* ---------- 24. Estimate Result ---------- */
+/* Styles the overall estimate result banner */
+
+.estimate-result {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 20px;
+    background-color: #eef5e9;
+    border: 1px solid #c8ddbd;
+    border-radius: 16px;
+    color: #355f3b;
+    font-size: 14px;
+    margin-left: 10px;
+
+}
+
+
+/* ==================== PART 4: SMALL SCREENS ==================== */
+/* Must stay last in the file: these rules change sizes set above, and the later rule wins */
+
+
+/* ---------- 25. Tablets and Phones ---------- */
+
+/* Rules inside only apply on screens 768px wide or less:
+   smaller headings and logo, no gap between stacked menu links, shorter banner with less padding */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    .site-logo {
+        width: 130px;
+    }
+
+    .navbar .nav-link {
+        margin-left: 0;
+    }
+
+    .hero-section {
+        min-height: 240px;
+        padding: 32px 20px;
+    }
+}

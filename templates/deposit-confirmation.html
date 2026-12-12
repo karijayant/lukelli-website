@@ -1,0 +1,329 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Deposit Payment Confirmation (deposit-confirmation.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the deposit page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Accent Walls link, banner, What Happens Next steps, progress tracker, deposit receipt with the PayPal
+     button, project summary, and Leave a Review card)
+     The depositConfirmation route in app.py reads the quote number from the web address (e.g., /deposit-confirmation/1049),
+     checks that the quote belongs to the signed-in customer, and sends the quote and its newest deposit here
+     (CRUD - READ QuoteRequest and QuoteDeposit); this page is the customer's side of SOW Process 1.5 (Process Quote Decision and Deposit)
+     Page order puts the customer's next steps first: What Happens Next, then the progress tracker, then the receipt and project details
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Deposit Confirmation | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Accent Walls link's block
+     with "active", a CSS class that style.css colors gold, so customers can see this page is part of the accent wall quote process -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Hero class block: adds d-print-none to the base template's banner so it is hidden on the printed receipt
+     (printers skip background photos and colors, which would leave white text on white paper)
+     Bootstrap: Display (d-print-none) -->
+{% block hero_class %}d-print-none{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Standard hero section: fills in the base template's heading and subtitle; the wording changes with deposit_status
+     in QuoteDeposit (Approved = Deposit Received, Declined = Payment Not Completed, Pending = Quote Accepted),
+     and the subtitle greets the customer by first name from CustomerRecord -->
+{% block page_head %}{% if deposit['deposit_status'] == 'Approved' %}Deposit Received
+{% elif deposit['deposit_status'] == 'Declined' %}Payment Not Completed{% else %}Quote Accepted
+{% endif %}{% endblock %}
+{% block hero_subtitle %}{% if deposit['deposit_status'] == 'Approved' %}Thank you, {{ customer['customer_f_name'] }}.
+    Your accent wall is officially on our schedule.{% elif deposit['deposit_status'] == 'Declined' %}Your quote remains
+    accepted.
+    You can retry the deposit below.{% else %}Thank you, {{ customer['customer_f_name'] }}. Complete the PayPal payment
+    below to secure your project.{% endif %}{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Deposit Confirmation page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+    <!-- Printed receipt title: d-none hides it on screen and d-print-block shows it only when printing,
+         so the printed receipt still has a heading after the banner is hidden
+         Bootstrap: Display (d-none, d-print-block) + Text (h3) -->
+    <p class="d-none d-print-block h3 mb-4">Lukelli &middot; Deposit Receipt for Quote
+        Q-{{ quote['quote_request_id'] }}</p>
+
+    <!-- QUOTE PORTAL WRAPPER
+         Shares the Quote Portal's styles: every style in style.css section 17 starts with .quote-portal, so they only apply inside this div
+         style.css: 17. Quote Portal (.quote-portal) -->
+    <div class="quote-portal">
+
+        <!-- WHAT HAPPENS NEXT
+             Comes first (right under the banner), because the customer's next step matters more than the receipt details
+             they can look back on later
+             Bootstrap: Cards (card) + Spacing (mb-5, p-4) | style.css: 17. Quote Portal (.portal-clarification gold border) -->
+        <section class="card portal-clarification mb-5" aria-labelledby="nextTitle">
+            <div class="portal-card-heading p-4">
+                <p class="eyebrow">What Happens Next</p>
+                <h2 class="h4 mb-0" id="nextTitle">From Our Studio to Your Wall</h2>
+            </div>
+            <div class="p-4">
+                <!-- An ordered list (ol), since the steps happen in this order (same three steps as the About page)
+                     Three equal columns (4 + 4 + 4 = 12) on medium screens and up, stacked on phones;
+                     list-unstyled hides the list numbers because each step shows its own numbered circle
+                     Bootstrap: Grid (row, g-4, col-md-4) + Spacing (mt-3) | style.css: 17. Quote Portal (.next-step-number walnut circle) -->
+                <ol class="row g-4 list-unstyled mb-0">
+                    <!-- Step 1: Lukelli calls to schedule (aria-hidden stops screen readers from reading the circle's number twice) -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">1</span>
+                        <h3 class="h5 mt-3">We'll call you</h3>
+                        <p class="mb-0">Luka will contact you directly to confirm measurements and schedule
+                            installation.</p>
+                    </li>
+                    <!-- Step 2: Lukelli builds the wall -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">2</span>
+                        <h3 class="h5 mt-3">We'll build it</h3>
+                        <p class="mb-0">Your wall is precision-cut and finished by hand in our Bethesda studio.</p>
+                    </li>
+                    <!-- Step 3: Lukelli installs it -->
+                    <li class="col-md-4">
+                        <span class="next-step-number" aria-hidden="true">3</span>
+                        <h3 class="h5 mt-3">We'll install it</h3>
+                        <p class="mb-0">Luka installs your wall, and the remaining balance is due once it is
+                            complete.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- QUOTE PROGRESS TRACKER (same tracker as the Quote Portal, placed second on this page)
+             An ordered list (ol), since the steps always happen in this order: Request Submitted, Pending Review, Approved, Accepted, Paid
+             steps comes from the build_quote_steps helper in app.py, which marks each step 'complete', 'current', or 'future'
+             based on the quote's status; the for loop below draws one list item per step and picks its look with if/elif/else
+             col-sm gives the five steps equal widths side by side, stacked on phones; list-unstyled removes the default numbers
+             Bootstrap: Grid (row, g-2, col-sm) + Flex (d-flex, d-inline-flex, align-items-start, gap-2) + Borders (rounded-circle)
+             style.css: 17. Quote Portal (.portal-step, .portal-step-marker, .is-complete, .is-current), 9. Progress Steps -->
+        <ol class="row g-2 list-unstyled mb-5" aria-label="Quote progress">
+            {% for each_step in steps %}
+                {% if each_step['state'] == 'complete' %}
+                    <!-- Finished step: gold circle with a check mark (&#10003; is the HTML code for ✓)
+                         aria-hidden stops screen readers from reading the symbol; the visually-hidden text says "(completed)" instead -->
+                    <li class="col-sm">
+                        <div class="portal-step is-complete d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">&#10003;</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (completed)</span></span>
+                        </div>
+                    </li>
+                {% elif each_step['state'] == 'current' %}
+                    <!-- Current step: walnut circle with the step number; aria-current tells screen readers this is where the quote is now -->
+                    <li class="col-sm" aria-current="step">
+                        <div class="portal-step is-current d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">{{ each_step['number'] }}</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (current)</span></span>
+                        </div>
+                    </li>
+                {% else %}
+                    <!-- Step not reached yet: gray circle with the step number -->
+                    <li class="col-sm">
+                        <div class="portal-step is-future d-flex align-items-start gap-2">
+                            <span class="portal-step-marker d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle"
+                                  aria-hidden="true">{{ each_step['number'] }}</span>
+                            <span>{{ each_step['name'] }}<span class="visually-hidden"> (not reached)</span></span>
+                        </div>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+
+        <!-- TWO-COLUMN LAYOUT
+             Deposit receipt on the left and project summary on the right (7 + 5 = 12 columns on large screens, stacked on smaller screens)
+             Bootstrap: Grid (row, g-4, col-lg-7, col-lg-5) -->
+        <div class="row g-4">
+
+            <!-- LEFT COLUMN: DEPOSIT RECEIPT
+                 Amounts come from the QuoteRequest row (approved quote) and the QuoteDeposit row (deposit amount, status, and date)
+                 Bootstrap: Cards (card) | style.css: 5. Cards, 17. Quote Portal -->
+            <div class="col-lg-7">
+                <section class="card" aria-labelledby="receiptTitle">
+
+                    <!-- Card heading with the quote's status label on the right
+                         Bootstrap: Flex (d-flex, flex-wrap, justify-content-between, align-items-center, gap-2)
+                         style.css: 2. General Text, Links, and Panels (.eyebrow), 17. Quote Portal (.portal-card-heading line underneath) -->
+                    <div class="portal-card-heading p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <p class="eyebrow">Receipt</p>
+                            <h2 class="h4 mb-0" id="receiptTitle">Deposit Payment</h2>
+                        </div>
+                        <!-- Status label: Paid once PayPal confirms the deposit, Accepted until then
+                             style.css: 6. Labels, Ratings, and Thumbnails (.status-label, .status-paid, .status-accepted) -->
+                        {% if quote['quote_status'] == 'Paid' %}
+                            <span class="status-label status-paid">Paid</span>
+                        {% else %}
+                            <span class="status-label status-accepted">{{ quote['quote_status'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-4">
+                        <!-- Description list (dl): each dt is a label and each dd is its value; each pair is one row (label 5 columns, value 7)
+                             "${:,.2f}".format shows each amount as dollars with commas and two decimals (e.g., $1,620.00)
+                             Bootstrap: Grid (row, g-0, col-sm-5, col-sm-7) + Text (text-break) | style.css: 17. Quote Portal (.portal-details) -->
+                        <dl class="portal-details mb-4">
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Quote number</dt>
+                                <dd class="col-sm-7 text-break mb-0">Q-{{ quote['quote_request_id'] }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Approved quote amount</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(quote['quote_approved_amount']) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Deposit (30%)</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ "${:,.2f}".format(deposit['deposit_amount']) }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Deposit status</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ deposit['deposit_status'] }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">{% if deposit['deposit_status'] == 'Approved' %}Payment
+                                    date{% else %}Started on{% endif %}</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ deposit['deposit_date'].strftime('%B %d, %Y') }}</dd>
+                            </div>
+                        </dl>
+
+                        {% if quote['quote_status'] == 'Accepted' and deposit['deposit_status'] == 'Pending' %}
+                            {% if paypal_client_id %}
+                                <div id="paypal-deposit-button-container" class="mb-4"></div>
+                                <p id="paypal-deposit-message" class="form-text" role="status" aria-live="polite"></p>
+                                <!-- The browser button uses the saved deposit amount. Flask changes the deposit and quote
+                                     statuses only after PayPal confirms that it collected this amount. -->
+                                <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency=USD&amp;intent=capture&amp;disable-funding=credit,card"></script>
+                                <script>
+                                    paypal.Buttons({
+                                        // Create PayPal's checkout using the deposit amount saved in the database and
+                                        // displayed on this receipt, so the button and receipt show the same amount.
+                                        createOrder: function (data, actions) {
+                                            return actions.order.create({
+                                                purchase_units: [{
+                                                    amount: {
+                                                        value: "{{ '%.2f'|format(deposit['deposit_amount']) }}"
+                                                    }
+                                                }]
+                                            });
+                                        },
+                                        // Send PayPal's approved order ID to Flask. Flask captures the money, saves the
+                                        // deposit as Approved, and marks the quote Paid only when PayPal confirms it.
+                                        onApprove: function (data) {
+                                            return fetch("{{ url_for('capturePaypalOrder', payment_type='deposit', record_id=quote['quote_request_id']) }}", {
+                                                method: 'POST',
+                                                headers: {'Content-Type': 'application/json'},
+                                                body: JSON.stringify({orderID: data.orderID})
+                                            }).then(function (response) {
+                                                return response.json().then(function (result) {
+                                                    if (result.redirect_url) {
+                                                        window.location.href = result.redirect_url;
+                                                        return;
+                                                    }
+                                                    document.getElementById('paypal-deposit-message').textContent = result.message;
+                                                });
+                                            });
+                                        },
+                                        // If the customer closes PayPal, Flask marks only this attempt Declined. The
+                                        // quote stays Accepted so the customer can try its deposit again.
+                                        onCancel: function () {
+                                            return fetch("{{ url_for('paypalPaymentResult', payment_type='deposit', record_id=quote['quote_request_id'], result='cancelled') }}", {
+                                                method: 'POST'
+                                            }).then(function (response) {
+                                                return response.json();
+                                            }).then(function (result) {
+                                                window.location.href = result.redirect_url;
+                                            });
+                                        },
+                                        // If PayPal's button reports an error, Flask records this attempt as Declined
+                                        // and keeps the accepted quote available for another deposit attempt.
+                                        onError: function () {
+                                            return fetch("{{ url_for('paypalPaymentResult', payment_type='deposit', record_id=quote['quote_request_id'], result='failed') }}", {
+                                                method: 'POST'
+                                            }).then(function (response) {
+                                                return response.json();
+                                            }).then(function (result) {
+                                                window.location.href = result.redirect_url;
+                                            });
+                                        }
+                                    }).render('#paypal-deposit-button-container');
+                                </script>
+                            {% else %}
+                                <p class="alert alert-lukelli mb-4" role="alert">PayPal sandbox settings are missing.
+                                    Please contact Lukelli before paying.</p>
+                            {% endif %}
+                        {% elif quote['quote_status'] == 'Accepted' and deposit['deposit_status'] == 'Declined' %}
+                            <!-- This button asks Flask to add a new Pending deposit attempt for the same accepted quote.
+                                 The earlier Declined attempt remains saved as payment history. -->
+                            <form action="{{ url_for('retryQuoteDeposit', quote_request_id=quote['quote_request_id']) }}"
+                                  method="post" class="mb-4">
+                                <button type="submit" class="btn btn-primary">Try Deposit Payment Again</button>
+                            </form>
+                        {% endif %}
+
+                        <!-- Remaining balance: approved amount minus the deposit, due at installation
+                         style.css: 17. Quote Portal (.portal-total cream box), 14. Store and Product Photos (.price larger walnut text) -->
+                        <div class="portal-total d-flex flex-wrap justify-content-between align-items-center gap-2 p-3">
+                            <span class="eyebrow mb-0">Remaining balance, due at installation</span>
+                            <span class="price">{{ "${:,.2f}".format(quote['quote_approved_amount'] - deposit['deposit_amount']) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- RECEIPT BUTTONS in a cream strip; d-print-none hides them on the printed receipt
+                     Bootstrap: Flex (d-flex, flex-wrap, gap-3) + Display (d-print-none)
+                     style.css: 3. Buttons, 17. Quote Portal (.portal-actions) -->
+                    <div class="portal-actions p-4 d-flex flex-wrap gap-3 d-print-none">
+                        <!-- Print Receipt: onclick="window.print()" opens the browser's print window (window.print() is built into every browser) -->
+                        <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+                        <a href="{{ url_for('quotePortal', quote_request_id=quote['quote_request_id']) }}"
+                           class="btn btn-outline-primary">View Quote Status</a>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: PROJECT SUMMARY
+                 Material and wall size come straight from this quote's QuoteRequest row -->
+            <div class="col-lg-5">
+                <section class="card" aria-labelledby="projectTitle">
+                    <div class="portal-card-heading p-4">
+                        <p class="eyebrow">Your Project</p>
+                        <h2 class="h4 mb-0" id="projectTitle">Accent Wall</h2>
+                    </div>
+                    <dl class="portal-details p-4 mb-0">
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Material</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ quote['quote_materials'] }}</dd>
+                        </div>
+                        <div class="row g-0">
+                            <dt class="col-sm-5">Wall size</dt>
+                            <dd class="col-sm-7 text-break mb-0">{{ quote['quote_dimensions'] }}</dd>
+                        </div>
+                        <!-- The other rows (service type, design pattern, address, notes) come from details, which the split_quote_details
+                             helper in app.py splits out of quote_details ("Label: value; Label: value") -->
+                        {% for each_detail in details %}
+                            <div class="row g-0">
+                                <dt class="col-sm-5">{{ each_detail['label'] }}</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ each_detail['value'] }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </section>
+
+                <!-- LEAVE A REVIEW CARD
+                     Its own card below the project summary, with the same heading style as the other cards; links to the
+                     Leave a Review page (customer-review.html); mt-4 adds space above it; d-print-none hides it on the printed receipt
+                     Bootstrap: Cards (card) + Spacing (mt-4) + Display (d-print-none) -->
+                <section class="card mt-4 d-print-none" aria-labelledby="reviewTitle">
+                    <div class="portal-card-heading p-4">
+                        <p class="eyebrow">Leave a Review</p>
+                        <h2 class="h4 mb-0" id="reviewTitle">Tell Us How We Did</h2>
+                    </div>
+                    <div class="p-4">
+                        <a href="{{ url_for('customerReview') }}" class="btn btn-outline-primary">Leave a Review</a>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

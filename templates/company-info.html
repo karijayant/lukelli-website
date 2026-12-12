@@ -1,0 +1,204 @@
+{% extends "base/admin-side_base.html" %}
+<!-- extends base.html for admin side which has the shared head, Bootstrap links, main container, sidebar menu, signed-in user box, and Bootstrap script-->
+<!-- Company Info & FAQ: everything comes from the ChatbotKnowledgeBase table through the companyInfo route in app.py
+     Business details = 5 rows with type 'Company Info'; the FAQ list = every Accent Wall and Merchandise row
+     CRUD - READ (FAQ table and business details), CREATE (Add FAQ), UPDATE (Save Changes, Edit FAQ), DELETE (Delete popup) -->
+
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title -->
+{% block page_title %}Company Info | Lukelli Staff{% endblock %}
+
+
+<!-- Sidebar Section: the whole sidebar comes from the admin-side base template; this block fills in the Company Info link's block with "active" to highlight it -->
+{% block company_info_active %}active{% endblock %}
+
+<!-- Main content section: own page's content and heading -->
+{% block page_content %}
+    <!-- Page heading -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <!-- Eyebrow is the section name ("Settings"), not the page title again -->
+            <p class="eyebrow">Settings</p>
+            <h1>Company Info &amp; FAQ</h1>
+            <p class="text-muted-lukelli">Business details shown on the website and the approved answers the AI chatbot
+                uses.</p>
+        </div>
+        <!-- Submits the Business details form below (form="business-form" links this button to that form) -->
+        <button type="submit" form="business-form" class="btn btn-primary">Save Changes</button>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN: business details and the add/edit FAQ form -->
+        <div class="col-lg-4">
+            <!-- container: business details: 4 columns) -->
+            <!-- Business details: one box for each item in business_details (app.py); business holds the saved answers -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h2 class="card-title fs-5 mb-0">Business details</h2>
+                </div>
+                <form class="card-body" id="business-form" action="{{ url_for('companyInfo') }}" method="post">
+                    <!-- The hidden action field tells app.py this is the Business details form -->
+                    <input type="hidden" name="action" value="business">
+                    {% for each_detail in business_details %}
+                        <div class="{{ 'mb-3' if not loop.last else '' }}">
+                            <label class="form-label"
+                                   for="{{ each_detail['field'] }}">{{ each_detail['label'] }}</label>
+                            {% if each_detail['field'] == 'address' %}
+                                <textarea class="form-control" id="address" name="address" rows="2" maxlength="1000"
+                                          required>{{ business.get('address', '') }}</textarea>
+                            {% else %}
+                                <input type="{{ 'email' if each_detail['field'] == 'email' else 'text' }}"
+                                       class="form-control"
+                                       id="{{ each_detail['field'] }}" name="{{ each_detail['field'] }}"
+                                       maxlength="1000"
+                                       value="{{ business.get(each_detail['field'], '') }}" required>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </form>
+            </div>
+
+            <!-- Add FAQ / Edit FAQ: the same form does both. edit_faq is the FAQ picked with Edit, or None when adding -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="card-title fs-5 mb-0">{{ 'Edit FAQ' if edit_faq else 'Add FAQ' }}</h2>
+                </div>
+                <form action="{{ url_for('companyInfo') }}" method="post">
+                    {% if edit_faq %}
+                        <input type="hidden" name="action" value="update_faq">
+                        <input type="hidden" name="chatbot_knowledge_base_id"
+                               value="{{ edit_faq['chatbot_knowledge_base_id'] }}">
+                    {% else %}
+                        <input type="hidden" name="action" value="add_faq">
+                    {% endif %}
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="faq-topic">Topic</label>
+                            <input type="text" class="form-control" id="faq-topic" name="topic" maxlength="50"
+                                   value="{{ edit_faq['chatbot_knowledge_topic'] if edit_faq else '' }}"
+                                   placeholder="Lead time" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="faq-type">Type</label>
+                            <select class="form-select" id="faq-type" name="type">
+                                {% for each_type in faq_types %}
+                                    <option value="{{ each_type }}"
+                                            {{ 'selected' if edit_faq and edit_faq['chatbot_knowledge_type'] == each_type else '' }}>{{ each_type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="faq-question">Question</label>
+                            <input type="text" class="form-control" id="faq-question" name="question" maxlength="200"
+                                   value="{{ edit_faq['chatbot_knowledge_question'] if edit_faq else '' }}"
+                                   placeholder="How long does a project take?" required>
+                        </div>
+                        <div>
+                            <label class="form-label" for="faq-answer">Answer</label>
+                            <textarea class="form-control" id="faq-answer" name="answer" rows="3" maxlength="1000"
+                                      required>{{ edit_faq['chatbot_knowledge_answer_text'] if edit_faq else '' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-end gap-2 py-3">
+                        {% if edit_faq %}
+                            <!-- Cancel leaves edit mode without saving -->
+                            <a href="{{ url_for('companyInfo') }}" class="btn btn-outline-primary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save FAQ</button>
+                        {% else %}
+                            <button type="submit" class="btn btn-outline-primary">Add FAQ</button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: approved FAQ entries -->
+        <div class="col-lg-8">
+            <!-- container: approved faq (8 columns) -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="card-title fs-5 mb-0">Approved FAQ entries</h2>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 admin-table">
+                        <thead>
+                        <tr>
+                            <th>Question &amp; Answer</th>
+                            <th>Topic</th>
+                            <th>Type</th>
+                            <th>Updated</th>
+                            <th><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- CRUD - READ: one row per FAQ, most recently updated first (sorted in app.py) -->
+                        {% for each_faq in faqs %}
+                            <tr>
+                                <td>
+                                    <strong>{{ each_faq['chatbot_knowledge_question'] }}</strong>
+                                    <p class="small text-muted-lukelli mb-0">{{ each_faq['chatbot_knowledge_answer_text'] }}</p>
+                                </td>
+                                <td>{{ each_faq['chatbot_knowledge_topic'] }}</td>
+                                <td>{{ each_faq['chatbot_knowledge_type'] }}</td>
+                                <!-- strftime turns the saved date into text like Sep 26, 2026 -->
+                                <td class="text-nowrap">{{ each_faq['chatbot_knowledge_last_updated'].strftime('%b %d, %Y') }}</td>
+                                <td class="text-nowrap">
+                                    <!-- CRUD - UPDATE: Edit reloads the page with ?edit=<id>, which fills the FAQ form on the left -->
+                                    <a href="{{ url_for('companyInfo', edit=each_faq['chatbot_knowledge_base_id']) }}"
+                                       class="admin-action">Edit</a>
+                                    <!-- CRUD - DELETE: opens this FAQ's confirmation popup below -->
+                                    <button type="button" class="btn btn-link p-0 admin-action admin-action-remove"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteFaqModal{{ each_faq['chatbot_knowledge_base_id'] }}">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <!-- The else part of a Jinja for loop runs when the list is empty (no FAQs saved yet) -->
+                            <tr>
+                                <td colspan="5" class="text-muted-lukelli">No FAQ entries yet. Add one with the Add FAQ
+                                    form.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CRUD - DELETE: one confirmation popup per FAQ (same popup setup as Manage Products and Pricing Rules)
+         Bootstrap: Modal (modal, fade, modal-dialog, modal-content, modal-header, modal-title, modal-body, modal-footer) -->
+    {% for each_faq in faqs %}
+        <div class="modal fade" id="deleteFaqModal{{ each_faq['chatbot_knowledge_base_id'] }}" tabindex="-1"
+             role="dialog"
+             aria-labelledby="deleteFaqTitle{{ each_faq['chatbot_knowledge_base_id'] }}" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="deleteFaqTitle{{ each_faq['chatbot_knowledge_base_id'] }}">Delete
+                            this FAQ?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="fw-semibold">{{ each_faq['chatbot_knowledge_question'] }}</p>
+                        <p class="mb-0">The chatbot will stop using this answer. This cannot be undone.</p>
+                    </div>
+                    <!-- Cancel closes the popup; Delete FAQ sends a POST to deleteFaq in app.py -->
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                        <form action="{{ url_for('deleteFaq', chatbot_knowledge_base_id=each_faq['chatbot_knowledge_base_id']) }}"
+                              method="post">
+                            <button type="submit" class="btn btn-danger">Delete FAQ</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+{% endblock %}

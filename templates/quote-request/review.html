@@ -1,0 +1,268 @@
+{% extends "base/customer-side_base.html" %}
+<!-- Contact and Review Page Summary: the shared customer page supplies the menu, banner, page layout,
+     footer, chatbot, and Bootstrap links. This page adds the customer's contact details and a review
+     summary before the quote request is submitted. -->
+
+<!-- Browser Tab: gives this page its title in the browser. &amp; displays an ampersand in the title. -->
+{% block page_title %}Lukelli | Contact &amp; Review{% endblock %}
+
+<!-- Page Style: applies the quote-request styles from style.css. -->
+{% block body_class %}quote-request-page{% endblock %}
+
+<!-- Menu: the shared page provides the links. Accent Walls is highlighted because this page is part
+     of the quote-request process. -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Banner: shows the service name, page heading, and a short instruction for reviewing the request. -->
+{% block hero_content %}
+    <p class="mb-2">Custom Accent Walls</p>
+    <h1>Contact &amp; Review</h1>
+    <p class="mb-0">Review your project and provide your contact information.</p>
+{% endblock %}
+
+
+<!-- Page Content: the shared page supplies the outer container. This section holds the progress bar,
+     contact form, request summary, preliminary estimate, and submit button. -->
+{% block page_content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-12">
+            <!-- Progress: shows all three quote steps and highlights Review as the current step. -->
+            <div class="row text-center mb-4">
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">1. Project Type</div>
+                </div>
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">2. Wall Details</div>
+                </div>
+                <div class="col-4">
+                    <!-- aria-current="step" makes the progress line darker than the others-->
+                    <div class="quote-progress-active pt-2" aria-current="step">3. Review</div>
+                </div>
+            </div>
+
+            <!-- Contact and Review Form: collects customer details on the left and shows the request summary
+                 on the right. The columns sit side by side on large screens and stack on smaller screens. -->
+            <!-- Submit sends everything to the quoteSubmit route in app.py, which saves the quote to the database -->
+            <form action="{{ url_for('quoteSubmit') }}" method="post" class="quote-form">
+                <div class="row g-4">
+                    <!-- Customer Information
+                         Signed-in customer (customer is sent from app.py): their saved name and phone are filled in so they can correct them;
+                         quoteSubmit in app.py saves any changes (and the installation address) to their Customer Record. Their email is shown
+                         but can't be changed, because it is their sign-in name.
+                         Guest (customer is None): they type their details and make a password, and an account is made when they submit.
+                         form_values refills the boxes if the last submit had a problem, like an email that already has an account or a phone number that isn't ten digits. -->
+                    <div class="col-lg-6">
+                        {% if customer %}
+                            <section class="card p-4 mb-4">
+                                <h2 class="h4 mb-3">Your Details</h2>
+                                <p class="small text-muted-lukelli">Update anything that has changed. It is saved to
+                                    your account when you submit.</p>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label for="first-name" class="form-label">First name</label>
+                                        <input type="text" id="first-name" name="first_name" class="form-control"
+                                               autocomplete="given-name" maxlength="30"
+                                               value="{{ form_values.get('first_name') or customer['customer_f_name'] }}"
+                                               required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="last-name" class="form-label">Last name</label>
+                                        <input type="text" id="last-name" name="last_name" class="form-control"
+                                               autocomplete="family-name" maxlength="50"
+                                               value="{{ form_values.get('last_name') or customer['customer_l_name'] }}"
+                                               required>
+                                    </div>
+                                    <div class="col-12">
+                                        <!-- The email is the customer's sign-in name, so it is shown but can't be changed here -->
+                                        <div class="form-label">Email address</div>
+                                        <p class="mb-0">{{ customer['customer_email'] }}</p>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="phone" class="form-label">Phone number</label>
+                                        <!-- No pattern here: the saved number looks like (301) 555-0142, and quoteSubmit checks for ten digits -->
+                                        <input type="tel" id="phone" name="phone" class="form-control"
+                                               autocomplete="tel"
+                                               inputmode="tel" maxlength="20" aria-describedby="phone-help"
+                                               value="{{ form_values.get('phone') or customer['customer_phone'] }}"
+                                               required>
+                                        <div id="phone-help" class="form-text">Enter a ten-digit US number.</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="organization" class="form-label">Organization (optional)</label>
+                                        <input type="text" id="organization" name="organization" class="form-control"
+                                               autocomplete="organization" maxlength="100"
+                                               value="{{ form_values.get('organization', '') }}">
+                                    </div>
+                                </div>
+                                <p class="small text-muted-lukelli mt-3 mb-0">This quote will be saved to your account
+                                    so you can track it on My Quotes.</p>
+                            </section>
+                        {% else %}
+                            <section class="card p-4 mb-4">
+                                <h2 class="h4 mb-3">Your Details</h2>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label for="first-name" class="form-label">First name</label>
+                                        <input type="text" id="first-name" name="first_name" class="form-control"
+                                               autocomplete="given-name" maxlength="30"
+                                               value="{{ form_values.get('first_name', '') }}" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="last-name" class="form-label">Last name</label>
+                                        <input type="text" id="last-name" name="last_name" class="form-control"
+                                               autocomplete="family-name" maxlength="50"
+                                               value="{{ form_values.get('last_name', '') }}" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="email" class="form-label">Email address</label>
+                                        <input type="email" id="email" name="email" class="form-control"
+                                               autocomplete="email" maxlength="100"
+                                               value="{{ form_values.get('email', '') }}" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="phone" class="form-label">Phone number</label>
+                                        <input type="tel" id="phone" name="phone" class="form-control"
+                                               pattern="[0-9]{10}" inputmode="tel" aria-describedby="phone-help"
+                                               value="{{ form_values.get('phone', '') }}" required>
+                                        <div id="phone-help" class="form-text">Enter a ten-digit US number, without
+                                            spaces or punctuation.
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="organization" class="form-label">Organization (optional)</label>
+                                        <input type="text" id="organization" name="organization" class="form-control"
+                                               autocomplete="organization" maxlength="100"
+                                               value="{{ form_values.get('organization', '') }}">
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Account Section: a guest makes a password here, and quoteSubmit in app.py creates their account
+                                 (CustomerRecord + User) when they submit, then signs them in so they can track the quote -->
+                            <section class="card p-4 mb-4">
+                                <h2 class="h4 mb-3">Create Your Account</h2>
+                                <!-- Returning customers sign in and come straight back to Step 3; their choices, wall details,
+                              and estimate are still saved in the session, so nothing has to be re-entered -->
+                                <p class="text-muted-lukelli">Your account lets you track this quote and future
+                                    requests.
+                                    Returning customer?
+                                    <a href="{{ url_for('login', next=url_for('quoteReview')) }}">Sign in</a> to submit
+                                    this quote under your account.</p>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label for="password" class="form-label">Password</label>
+                                        <input type="password" id="password" name="password" class="form-control"
+                                               autocomplete="new-password" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="confirm_password" class="form-label">Confirm password</label>
+                                        <input type="password" id="confirm_password" name="confirm_password"
+                                               class="form-control"
+                                               autocomplete="new-password" required>
+                                    </div>
+                                </div>
+                            </section>
+                        {% endif %}
+                    </div>
+                    <!-- Request Summary: shows the choices and project details saved from the first two steps. -->
+                    <div class="col-lg-6">
+                        <section class="card p-4 mb-4" aria-labelledby="request-heading">
+                            <h2 id="request-heading" class="h4">Your Request</h2>
+                            <dl class="mb-3">
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Service type</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ quote_request['service_type'] }}</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Design pattern</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ quote_request['design_pattern'] }}</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Material</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ quote_request['material'] }}</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Wall dimensions</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ quote_request['wall_width'] }} ft
+                                        × {{ quote_request['wall_height'] }} ft
+                                    </dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Wall area</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ wall_area }} sq ft</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Installation address</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ installation_address }}</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Over 30 miles from Bethesda</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ quote_request['over_30_miles'] }}</dd>
+                                </div>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <dt class="col-sm-5">Customization notes</dt>
+                                    <dd class="col-sm-7 text-break mb-0">{{ customization_notes }}</dd>
+                                </div>
+                            </dl>
+                            <!-- Preliminary Estimate: worked out in app.py by calculate_estimate from the saved pricing rules
+                                 (wall area x (base rate x material + pattern rate), times the travel rate when the site is over 30 miles);
+                                 each rule is shown so the customer sees the math -->
+                            <section class="mb-3" aria-labelledby="estimate-heading">
+                                <h3 id="estimate-heading" class="h6">Preliminary Estimate</h3>
+                                <dl class="small mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <dt class="fw-normal">{{ base_rule['pricing_rule_description'] }}</dt>
+                                        <dd class="mb-0">{{ "${:,.2f}".format(base_rule['pricing_rule_rate']) }} per sq
+                                            ft
+                                        </dd>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <dt class="fw-normal">
+                                            Material: {{ material_rule['pricing_rule_description'] }}</dt>
+                                        <dd class="mb-0">
+                                            &times; {{ "%.2f"|format(material_rule['pricing_rule_rate']) }}</dd>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <dt class="fw-normal">{{ pattern_rule['pricing_rule_description'] }}</dt>
+                                        <dd class="mb-0">+ {{ "${:,.2f}".format(pattern_rule['pricing_rule_rate']) }}
+                                            per sq ft
+                                        </dd>
+                                    </div>
+                                    {% if travel_rule %}
+                                        <div class="d-flex justify-content-between">
+                                            <dt class="fw-normal">{{ travel_rule['pricing_rule_description'] }}</dt>
+                                            <dd class="mb-0">
+                                                &times; {{ "%.2f"|format(travel_rule['pricing_rule_rate']) }}</dd>
+                                        </div>
+                                    {% endif %}
+                                </dl>
+                                <!-- "{:,.2f}".format adds the comma for thousands, e.g., $8,694.00 -->
+                                <!-- No extra note here: the checkbox below already says the estimate is preliminary,
+                                     and the travel answer from Step 2 is already in this estimate -->
+                                <p class="fs-5 fw-semibold mb-0">${{ "{:,.2f}".format(estimate) }}</p>
+                            </section>
+                            <a href="{{ url_for('quoteDetails') }}">Edit details</a>
+                        </section>
+                    </div>
+                </div>
+                <!-- Estimate Acknowledgment: asks the customer to confirm that the estimate is preliminary. -->
+                <div class="form-check mb-4">
+                    <input type="checkbox" id="estimate-acknowledgment" name="estimate_acknowledgment"
+                           class="form-check-input" value="acknowledged" required>
+                    <label for="estimate-acknowledgment" class="form-check-label">I understand this is a preliminary
+                        estimate. Lukelli will review it and provide a final quote before any payment.</label>
+                </div>
+                <!-- Step Navigation: Back returns to Wall Details; Submit Quote Request sends the form to the confirmation page. -->
+                <div class="row align-items-center g-3 border-top pt-4">
+                    <div class="col-sm-6">
+                        <a href="{{ url_for('quoteDetails') }}" class="btn btn-outline-primary">Back</a>
+                        <span class="ms-2">Step 3 of 3</span>
+                    </div>
+                    <div class="col-sm-6 text-sm-end">
+                        <button type="submit" class="btn btn-primary">Submit Quote Request</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

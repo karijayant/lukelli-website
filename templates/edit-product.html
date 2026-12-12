@@ -1,0 +1,151 @@
+{% extends "base/admin-side_base.html" %}
+
+<!-- Add or Edit Product (edit-product.html): applies the DRY principle by extending the admin-side base template (admin-side_base.html),
+     which supplies the shared head, sidebar menu, main container, and Bootstrap links; this file only fills in
+     the page's own blocks with page-specific information (tab title, active Inventory link, and the product form)
+     One template serves two CRUD actions, like student_entry.html in the Module 10 sample:
+     addProduct in app.py sends no product (empty form = CREATE), and editProduct sends the selected product (filled-in form = UPDATE)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the inline if picks "Edit Product" when app.py sent a product,
+     otherwise "Add Product") -->
+{% block page_title %}{{ 'Edit Product' if product else 'Add Product' }} | Lukelli Staff{% endblock %}
+
+<!-- Sidebar Section: all sidebar links come from the admin-side base template; this block fills in the Inventory link's block
+     with "active" so style.css highlights it (adding and editing products are part of Inventory) -->
+{% block inventory_active %}active{% endblock %}
+
+<!-- Main content: Specific Page Content for Add or Edit Product
+     (everything between page_content and endblock is placed inside the base template's cream panel) -->
+{% block page_content %}
+
+    <!-- Page heading (same inline if as the tab title, so the heading always matches the action)
+         Bootstrap: Spacing (mb-4) | style.css: 2. General Text, Links, and Panels (.eyebrow small gold label) -->
+    <p class="eyebrow">Inventory / {{ 'Edit Product' if product else 'Add Product' }}</p>
+    <h1 class="mb-4">{{ 'Edit Product' if product else 'Add Product' }}</h1>
+
+    <!-- CRUD - CREATE / UPDATE form: action sends the form to editProduct (with this product's number) when editing,
+         or to addProduct when adding (same pattern as the form action in the Module 10 sample's student_entry.html)
+         method="post" because the form saves data; enctype="multipart/form-data" is required for the photo file upload to be sent -->
+    <form action="{{ url_for('editProduct', merch_inventory_record_id=product['merch_inventory_record_id']) if product else url_for('addProduct') }}"
+          method="post" enctype="multipart/form-data">
+        <!-- Uneven columns (8 + 4 = 12 on large screens, stacked on smaller screens; g-4 adds space between the two cards)
+             Bootstrap: Grid (row, g-4, col-lg-8, col-lg-4) -->
+        <div class="row g-4">
+
+            <!-- Product details (left column; card with a white heading strip, form fields in the body, and buttons in the footer)
+                 Bootstrap: Cards (card, card-header, card-body, card-footer) + Background (bg-white) + Typography (h5 heading size)
+                 style.css: 5. Cards (white box, tan border, walnut titles) -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Product Details</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Every field's value uses an inline if: when editing, it shows the product's saved value; when adding, it is empty ('')
+                             Every name attribute matches a column in MerchandiseInventoryRecord, so app.py reads request.form['column_name']
+                             Bootstrap: Forms (form-label, form-control, form-select) + Spacing (mb-3)
+                             style.css: 4. Forms (tan borders, gold focus glow, walnut labels) -->
+                        <!-- Name (required; maxlength="100" matches merch_product_name's String(100) in models.py) -->
+                        <div class="mb-3">
+                            <label for="product-name" class="form-label">Product name *</label>
+                            <input type="text" id="product-name" name="merch_product_name" class="form-control"
+                                   value="{{ product['merch_product_name'] if product else '' }}" maxlength="100"
+                                   required>
+                        </div>
+                        <!-- Two fields side by side on small screens and up (col-sm-6 + col-sm-6 = 12), stacked on phones
+                             Bootstrap: Grid (row, col-sm-6) -->
+                        <div class="row">
+                            <!-- Type dropdown (the blank first option forces a choice; when editing, 'selected' is added to the saved type
+                                 so it is already picked, same as the major dropdown in the Module 10 sample) -->
+                            <div class="col-sm-6 mb-3">
+                                <label for="product-type" class="form-label">Product type *</label>
+                                <select id="product-type" name="merch_product_type" class="form-select" required>
+                                    <option value="">Choose a product type</option>
+                                    <option value="Furniture" {{ 'selected' if product and product['merch_product_type'] == 'Furniture' else '' }}>
+                                        Furniture
+                                    </option>
+                                    <option value="Wall Decor" {{ 'selected' if product and product['merch_product_type'] == 'Wall Decor' else '' }}>
+                                        Wall Decor
+                                    </option>
+                                </select>
+                            </div>
+                            <!-- Price (format filter shows 2 decimals; min, max, and step="0.01" make the browser accept only cents-level dollar amounts) -->
+                            <div class="col-sm-6 mb-3">
+                                <label for="product-price" class="form-label">Price ($) *</label>
+                                <input type="number" id="product-price" name="merch_price" class="form-control"
+                                       value="{{ '%.2f'|format(product['merch_price']) if product else '' }}" min="0.01"
+                                       max="50000" step="0.01" required>
+                            </div>
+                            <!-- Stock quantity (step="1" allows whole numbers only; min="0" blocks negative stock) -->
+                            <div class="col-sm-6 mb-3">
+                                <label for="stock-quantity" class="form-label">Stock quantity *</label>
+                                <input type="number" id="stock-quantity" name="merch_stock_quantity"
+                                       class="form-control"
+                                       value="{{ product['merch_stock_quantity'] if product else '' }}" min="0"
+                                       max="999" step="1" required>
+                            </div>
+                            <!-- Dimensions, materials, and description are optional (no required; added for Benchmark 1 feedback so customers
+                                 can see them on the product page); placeholder shows an example in light gray until the owner types -->
+                            <div class="col-sm-6 mb-3">
+                                <label for="product-dimensions" class="form-label">Dimensions</label>
+                                <input type="text" id="product-dimensions" name="merch_product_dimensions"
+                                       class="form-control"
+                                       value="{{ product['merch_product_dimensions'] if product else '' }}"
+                                       maxlength="50" placeholder="e.g. 20 x 20 in">
+                            </div>
+                        </div>
+                        <!-- Materials (full width) -->
+                        <div class="mb-3">
+                            <label for="product-materials" class="form-label">Materials</label>
+                            <input type="text" id="product-materials" name="merch_product_materials"
+                                   class="form-control"
+                                   value="{{ product['merch_product_materials'] if product else '' }}" maxlength="100">
+                        </div>
+                        <!-- Description (textarea = multi-line box, 4 lines tall; its saved text goes between the tags instead of in a value attribute) -->
+                        <div>
+                            <label for="product-description" class="form-label">Description</label>
+                            <textarea id="product-description" name="merch_product_description" class="form-control"
+                                      rows="4"
+                                      maxlength="500">{{ product['merch_product_description'] if product else '' }}</textarea>
+                        </div>
+                    </div>
+                    <!-- Form buttons (d-flex with justify-content-between pushes Cancel to the left and Save Product to the right)
+                         Cancel is a link back to Manage Products, so nothing is sent; Save Product submits the form to app.py
+                         Bootstrap: Flex (d-flex, justify-content-between, align-items-center) + Spacing (ms-0) + Buttons (btn, btn-primary)
+                         style.css: 22. Admin Tables and Actions (.admin-action plain bold text), 3. Buttons (.btn-primary solid walnut) -->
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('manageProducts') }}" class="admin-action ms-0">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Product</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product photo (right column)
+                 Bootstrap: Cards (card, card-header, card-body) + Images (img-fluid shrinks the photo to fit the column) + Spacing (mb-3)
+                 style.css: 23. Detail Pages and Uploads (.upload-box cream box with a dashed border) -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Product Photo</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Current photo (only shown when editing a product that has a saved photo file name) -->
+                        {% if product and product['merch_product_photo'] %}
+                            <img src="{{ url_for('static', filename='images/products/' + product['merch_product_photo']) }}"
+                                 alt="Current photo of the {{ product['merch_product_name'] }}" class="img-fluid mb-3">
+                        {% endif %}
+                        <!-- Photo upload (optional; type="file" opens the computer's file picker, and accept limits it to JPG or PNG;
+                             app.py reads it with request.files['merch_product_photo'] and only replaces the photo if a new file was picked) -->
+                        <div class="upload-box">
+                            <label for="product-photo" class="form-label">Upload a new photo (JPG or PNG)</label>
+                            <input type="file" id="product-photo" name="merch_product_photo" class="form-control"
+                                   accept="image/png, image/jpeg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+{% endblock %}

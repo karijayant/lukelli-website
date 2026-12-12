@@ -1,0 +1,226 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Respond to a Quote (quote-clarify.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the page's own blocks with page-specific information that is not standardized across the web application
+     (tab title, gold Accent Walls link, banner, and the response form with the current request summary)
+     The quoteClarify route in app.py reads the quote number from the web address (e.g., /quote-clarify/1046), checks that
+     the quote belongs to the signed-in customer and is not Paid, and sends it here (CRUD - READ); sending the form saves
+     the customer's answer, changes, or inquiry onto the quote and returns it to Lukelli for review (CRUD - UPDATE)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab);
+     includes the quote number, so each quote's tab is labeled with its own number -->
+{% block page_title %}Respond to Quote Q-{{ quote['quote_request_id'] }} | Lukelli{% endblock %}
+{% block body_class %}quote-request-page{% endblock %}
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Accent Walls link's block
+     with "active", a CSS class that style.css colors gold, so customers can see this page is part of the accent wall quote process -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Standard hero section: fills in the base template's heading and subtitle, telling customers they can answer a question
+     from Lukelli or send a follow-up inquiry -->
+{% block hero_content %}
+    <p class="mb-2">My Quotes &middot; Q-{{ quote['quote_request_id'] }}</p>
+    <h1>Respond to a Quote</h1>
+    <p class="mb-0">Answer a question from Lukelli or send a follow-up inquiry.</p>
+{% endblock %}
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Respond to a Quote page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5">;
+     this page shows the quote's current status, the response form, and the current request summary -->
+{% block page_content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- QUOTE HEADING
+         Quote number, status label, and request date from this quote's QuoteRequest row; status_class comes from the
+         quote_status_classes dictionary in app.py, so each status gets its own color
+         Bootstrap: Flex (d-flex, flex-wrap, align-items-center, gap-3) | style.css: 6. Labels, Ratings, and Thumbnails (.status-label) -->
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <p class="eyebrow mb-0">Quote Q-{{ quote['quote_request_id'] }}</p>
+                <span class="status-label {{ status_class }}">{{ quote['quote_status'] }}</span>
+            </div>
+            <p class="text-muted-lukelli mb-4">Requested {{ quote['quote_request_date'].strftime('%B %d, %Y') }}</p>
+
+            <!-- QUOTE PROGRESS TRACKER (a simpler version of the Quote Portal's tracker: step names only)
+             steps comes from the build_quote_steps helper in app.py, which marks each step 'complete', 'current', or 'future';
+             completed and current steps are shown in walnut, and steps not reached yet in gray
+             row-cols sets how many steps fit on one row (2 on phones, 3 on small screens, all 5 on large screens)
+             Bootstrap: Grid (row, row-cols-2, row-cols-sm-3, row-cols-lg-5, g-3) + Text (text-center)
+             style.css: 9. Progress Steps (.quote-progress-active, .quote-progress-pending) -->
+            <ol class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3 list-unstyled text-center mb-5">
+                {% for each_step in steps %}
+                    {% if each_step['state'] == 'current' %}
+                        <li class="col" aria-current="step">
+                            <div class="quote-progress-active pt-2">{{ each_step['name'] }}</div>
+                        </li>
+                    {% elif each_step['state'] == 'complete' %}
+                        <li class="col">
+                            <div class="quote-progress-active pt-2">{{ each_step['name'] }}</div>
+                        </li>
+                    {% else %}
+                        <li class="col">
+                            <div class="quote-progress-pending pt-2">{{ each_step['name'] }}</div>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <!-- RESPONSE FORM
+                         method="post" sends everything back to the quoteClarify route in app.py, which checks it, adds each piece
+                         to the quote's quote_details, and returns the quote to Pending Review so Lukelli reviews it again
+                         Bootstrap: Grid (row, g-4, col-lg-7) + Forms | style.css: 4. Forms, 15. Quote Request (.quote-form) -->
+                    <form action="{{ url_for('quoteClarify', quote_request_id=quote['quote_request_id']) }}"
+                          method="post" class="quote-form">
+                        <!-- REPLY TO LUKELLI'S QUESTION
+                             Only shows when the quote is Additional Information Required; owner_question is Lukelli's newest
+                             question, found by the quoteClarify route in quote_details; the answer box is required here, and the
+                             route checks it again (needs_answer)
+                             Without a question, customers use the Follow-up inquiry box below, so there are never two message boxes
+                             Bootstrap: Cards (card) + Forms (form-label, form-control) | style.css: 17. Quote Portal (.portal-card-heading) -->
+                        {% if needs_answer %}
+                            <section class="card portal-clarification mb-4" aria-labelledby="clarification-heading">
+                                <div class="portal-card-heading p-3">
+                                    <h2 id="clarification-heading" class="h5 mb-0">Lukelli's Question</h2>
+                                </div>
+                                <div class="p-3">
+                                    {% if owner_question %}
+                                        <p>{{ owner_question }}</p>
+                                    {% endif %}
+                                    <label for="clarification-response" class="form-label">Your answer</label>
+                                    <textarea class="form-control" id="clarification-response"
+                                              name="clarification_response"
+                                              rows="4" maxlength="1000" aria-describedby="response-help"
+                                              required></textarea>
+                                    <div id="response-help" class="form-text">Up to 1,000 characters.</div>
+                                </div>
+                            </section>
+                        {% endif %}
+
+                        <!-- OPTIONAL CHANGES
+                             New wall measurements or a different material; if the quote is Pending Review, Additional Information
+                             Required, Approved, or Declined, the route recalculates the estimate with the same calculate_estimate
+                             helper as the quote request page and saves the new size, material, and estimate on the quote
+                             (an Accepted quote keeps its amount, since its deposit is in progress; the change is saved as a note)
+                             min, max, and step match the quote request page (1 to 60 ft wide, 1 to 20 ft tall, in half-foot steps),
+                             and the route checks the same limits again
+                             Bootstrap: Grid (row, g-3, col-md-4) + Forms (form-control, form-select, form-text) -->
+                        <section class="card mb-4" aria-labelledby="details-heading">
+                            <div class="portal-card-heading p-3">
+                                <p class="eyebrow">Optional changes</p>
+                                <h2 id="details-heading" class="h5 mb-0">Wall size and material</h2>
+                            </div>
+                            <div class="p-3">
+                                <p class="small text-muted-lukelli">Add updated measurements or choose a different
+                                    material if your project details have changed.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="wall-width" class="form-label">Wall width (ft)</label>
+                                        <input type="number" class="form-control" id="wall-width" name="wall_width"
+                                               min="1" max="60" step="0.5" aria-describedby="wall-width-help">
+                                        <div id="wall-width-help" class="form-text">Between 1 and 60 ft.</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="wall-height" class="form-label">Wall height (ft)</label>
+                                        <input type="number" class="form-control" id="wall-height" name="wall_height"
+                                               min="1" max="20" step="0.5" aria-describedby="wall-height-help">
+                                        <div id="wall-height-help" class="form-text">Between 1 and 20 ft.</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <!-- Material choices come from the Material rules in the PricingRule table (material_names in the quoteClarify route),
+                                         so they always match what Lukelli offers on Pricing Rules -->
+                                        <label for="material" class="form-label">Material</label>
+                                        <select class="form-select" id="material" name="material">
+                                            <option value="" selected>Keep {{ quote['quote_materials'] }}</option>
+                                            {% for each_material in material_names %}
+                                                <option value="{{ each_material }}">{{ each_material }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- FOLLOW-UP INQUIRY
+                             An optional topic (Materials, Pricing, or Other) and a message of up to 1,000 characters (maxlength);
+                             the route saves it on the quote as a "Follow-up inquiry - topic (date)" row that Lukelli sees on Quote Review
+                             (the topic is set to Other if the customer doesn't choose one)
+                             Bootstrap: Cards (card) + Forms (form-select, form-control) -->
+                        <section class="card mb-4" aria-labelledby="inquiry-heading">
+                            <div class="portal-card-heading p-3">
+                                <p class="eyebrow">Optional</p>
+                                <h2 id="inquiry-heading" class="h5 mb-0">Follow-up inquiry</h2>
+                            </div>
+                            <div class="p-3">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="inquiry-topic" class="form-label">Topic</label>
+                                        <select class="form-select" id="inquiry-topic" name="inquiry_topic">
+                                            <option value="" selected>Choose a topic</option>
+                                            <option value="Materials">Materials</option>
+                                            <option value="Pricing">Pricing</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label for="inquiry-message" class="form-label">Message</label>
+                                        <textarea class="form-control" id="inquiry-message" name="inquiry_message"
+                                                  rows="3" maxlength="1000" aria-describedby="inquiry-help"></textarea>
+                                        <div id="inquiry-help" class="form-text">Up to 1,000 characters.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Form buttons: Send to Lukelli submits the form; Cancel goes back to this quote's Quote Portal without saving
+                         Bootstrap: Flex (d-flex, flex-wrap, gap-3) | style.css: 3. Buttons -->
+                        <div class="d-flex flex-wrap gap-3">
+                            <button type="submit" class="btn btn-primary">Send to Lukelli</button>
+                            <a href="{{ url_for('quotePortal', quote_request_id=quote['quote_request_id']) }}"
+                               class="btn btn-outline-primary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-lg-5">
+                    <!-- CURRENT REQUEST
+                     The quote as it is saved right now: material, wall size, and preliminary estimate from the QuoteRequest row,
+                     plus the rows from details, which the split_quote_details helper in app.py splits out of quote_details
+                     Description list (dl): each dt is a label and each dd is its value
+                     Bootstrap: Cards (card) + Grid (row, g-0, col-sm-5, col-sm-7) | style.css: 17. Quote Portal (.portal-details) -->
+                    <section class="card" aria-labelledby="summary-heading">
+                        <div class="portal-card-heading p-3">
+                            <h2 id="summary-heading" class="h5 mb-0">Current request</h2>
+                        </div>
+                        <dl class="portal-details p-3 mb-0">
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Material</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ quote['quote_materials'] }}</dd>
+                            </div>
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Wall size</dt>
+                                <dd class="col-sm-7 text-break mb-0">{{ quote['quote_dimensions'] }}</dd>
+                            </div>
+                            <!-- One row for each saved detail (design pattern, address, notes, and earlier messages); Owner question rows are
+                                 skipped here because Lukelli's question is already shown in the reply box on the left -->
+                            {% for each_detail in details %}
+                                {% if each_detail['label'] != 'Owner question' %}
+                                    <div class="row g-0">
+                                        <dt class="col-sm-5">{{ each_detail['label'] }}</dt>
+                                        <dd class="col-sm-7 text-break mb-0">{{ each_detail['value'] }}</dd>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            <div class="row g-0">
+                                <dt class="col-sm-5">Preliminary estimate</dt>
+                                <dd class="col-sm-7 text-break mb-0">
+                                    ${{ "{:,.2f}".format(quote['quote_automated_estimate']) }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

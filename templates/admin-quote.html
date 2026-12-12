@@ -1,0 +1,222 @@
+{% extends "base/admin-side_base.html" %}
+
+{# Quote Review and Approval (admin-quote.html): extends the admin-side base template (base/admin-side_base.html), which supplies the shared head,
+   Bootstrap links, main container, sidebar menu, signed-in owner box, cream content panel, and Bootstrap script;
+   this file only fills in the page's own blocks (tab title, active sidebar link, and page content) #}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title; shows the selected quote's number
+   (quote comes from the QuoteRequest table and is passed in by the adminQuote route) #}
+{% block page_title %}Quote Q-{{ quote['quote_request_id'] }} | Lukelli Staff{% endblock %}
+
+{# Sidebar Section: the whole sidebar comes from the base template; this block fills in the Quotes link's block
+   with "active" to highlight it (this page is part of the Quotes section) #}
+{% block quotes_active %}active{% endblock %}
+
+{# Main content (placed inside the base template's cream panel): Specific Page Content for this page.
+   Every value below comes from the database for the selected quote: quote (QuoteRequest), customer (CustomerRecord),
+   and applied_rules (QuoteAppliedPricingRule joined to PricingRule), all sent by the adminQuote route in app.py #}
+{% block page_content %}
+    <!-- Page heading: shows the selected quote's number and its status -->
+    <p class="eyebrow"><a href="{{ url_for('adminQuotes') }}">Quotes</a> / Q-{{ quote['quote_request_id'] }}</p>
+    <div class="d-flex align-items-center gap-3">
+        <h1>Quote Q-{{ quote['quote_request_id'] }}</h1>
+        <!-- Status label (status_class picks the color class set in style.css under .status-label, e.g., status-pending-review) -->
+        <span class="status-label {{ status_class }}">{{ quote['quote_status'] }}</span>
+    </div>
+    <!-- Request date (strftime writes the date out, e.g., October 9, 2026) -->
+    <p class="text-muted-lukelli mb-4">Requested {{ quote['quote_request_date'].strftime('%B %d, %Y') }}</p>
+
+    <!-- Quote progress tracker (5 stages: two per row on phones, three on small screens, all five on large screens);
+         steps comes from build_quote_steps in app.py: finished and current steps get the walnut line (quote-progress-active),
+         steps not reached yet get the tan line (quote-progress-pending) -->
+    <ol class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3 list-unstyled text-center mb-4">
+        {% for each_step in steps %}
+            {% if each_step['state'] == 'complete' %}
+                <li class="col">
+                    <div class="quote-progress-active pt-2">{{ each_step['name'] }}</div>
+                </li>
+            {% elif each_step['state'] == 'current' %}
+                <li class="col">
+                    <div class="quote-progress-active pt-2" aria-current="step">{{ each_step['name'] }}</div>
+                </li>
+            {% else %}
+                <li class="col">
+                    <div class="quote-progress-pending pt-2">{{ each_step['name'] }}</div>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+
+    <!-- Quote details and owner actions (uneven columns: 7 + 5 = 12 on large screens, stacked on smaller screens) -->
+    <div class="row g-4">
+
+        <!-- Left column: customer, project, and estimate -->
+        <div class="col-lg-7">
+
+            <!-- Customer details (from the CustomerRecord table) -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Customer</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Name</div>
+                        <div class="col-sm-8">{{ customer['customer_f_name'] }} {{ customer['customer_l_name'] }}</div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Email</div>
+                        <div class="col-sm-8"><a
+                                href="mailto:{{ customer['customer_email'] }}">{{ customer['customer_email'] }}</a>
+                        </div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Phone</div>
+                        <div class="col-sm-8">{{ customer['customer_phone'] }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project specifications (from the QuoteRequest table) -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Project Specifications</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Material</div>
+                        <div class="col-sm-8">{{ quote['quote_materials'] }}</div>
+                    </div>
+                    <div class="row detail-row">
+                        <div class="col-sm-4 text-muted-lukelli">Wall size</div>
+                        <div class="col-sm-8">{{ quote['quote_dimensions'] }}</div>
+                    </div>
+                    <!-- One row for each part of the quote's details (e.g., Service type, Design pattern, Installation address,
+                         Customization notes); details comes from split_quote_details in app.py, and each quote has different parts -->
+                    {% for each_detail in details %}
+                        <div class="row detail-row">
+                            <div class="col-sm-4 text-muted-lukelli">{{ each_detail['label'] }}</div>
+                            <div class="col-sm-8">{{ each_detail['value'] }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Automated preliminary estimate (from the QuoteRequest, QuoteAppliedPricingRule, and PricingRule tables) -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">Automated Preliminary Estimate</h2>
+                </div>
+                <!-- table-responsive lets the table scroll sideways on phones instead of squeezing -->
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Pricing rule applied</th>
+                            <th class="text-end">Rate</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- One row for each pricing rule applied to this quote (applied_rules pairs each QuoteAppliedPricingRule row
+                             with its PricingRule row, looped the same way as the customer's Quote Portal page) -->
+                        {% for each_applied_rule, each_rule in applied_rules %}
+                            <tr>
+                                <td>{{ each_rule['pricing_rule_description'] }}</td>
+                                <td class="text-end">
+                                    <!-- Dimension and pattern rules are dollars per sq ft; material and travel rules multiply the price -->
+                                    {% if each_rule['pricing_rule_type'] == 'Material' or each_rule['pricing_rule_description'] == 'Travel - more than 30 mi from Bethesda' %}
+                                        &times; {{ "%.2f"|format(each_applied_rule['applied_pricing']) }}
+                                    {% else %}
+                                        {{ "${:,.2f}".format(each_applied_rule['applied_pricing']) }} per sq ft
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        <!-- Total from the QuoteRequest table (the automated estimate is never edited by the owner) -->
+                        <tr>
+                            <td><strong>Preliminary estimate</strong></td>
+                            <td class="text-end">
+                                <strong>{{ "${:,.2f}".format(quote['quote_automated_estimate']) }}</strong></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- Right column: owner approval and clarification forms.
+             Shown only to the owner, and only while the quote is still in review (Pending Review or Additional Information Required);
+             after that, the status follows the customer's decision and the deposit payment, so it is not editable by hand -->
+        <div class="col-lg-5">
+            {% if current_user.role == 'OWNER' and quote['quote_status'] in ['Pending Review', 'Additional Information Required'] %}
+                <!-- Approve quote (saves the approved amount; the original estimate stays unchanged) -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <!-- Heading names what the box is for, so it doesn't repeat the Approve Quote button below -->
+                        <h2 class="h5 mb-0">Final Amount</h2>
+                    </div>
+                    <!-- Sends the form back to the same quote, using the selected quote's number -->
+                    <form action="{{ url_for('adminQuote', quote_request_id=quote['quote_request_id']) }}"
+                          method="post">
+                        <!-- Tells the route which button was used (approve or clarify) -->
+                        <input type="hidden" name="action" value="approve">
+                        <div class="card-body">
+                            <!-- Pre-filled with the approved amount if the quote was already approved, otherwise the automated estimate -->
+                            <label for="approved-amount" class="form-label">Approved amount ($)</label>
+                            {% if quote['quote_approved_amount'] %}
+                                <input type="number" id="approved-amount" name="approved_amount" class="form-control"
+                                       value="{{ "%.2f"|format(quote['quote_approved_amount']) }}" min="0.01"
+                                       max="1000000" step="0.01" required>
+                            {% else %}
+                                <input type="number" id="approved-amount" name="approved_amount" class="form-control"
+                                       value="{{ "%.2f"|format(quote['quote_automated_estimate']) }}" min="0.01"
+                                       max="1000000" step="0.01" required>
+                            {% endif %}
+                            <p class="form-text mb-0">Keep the estimate or enter a different amount. The preliminary
+                                estimate stays on record.</p>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary w-100">Approve Quote</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Request clarification (sets the status to Additional Information Required) -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <!-- Heading names what the box is for, so it doesn't repeat the Request Clarification button below -->
+                        <h2 class="h5 mb-0">Ask the Customer</h2>
+                    </div>
+                    <form action="{{ url_for('adminQuote', quote_request_id=quote['quote_request_id']) }}"
+                          method="post">
+                        <input type="hidden" name="action" value="clarify">
+                        <div class="card-body">
+                            <label for="question" class="form-label">Question for the customer</label>
+                            <textarea id="question" name="question" class="form-control" rows="4" maxlength="1000"
+                                      required></textarea>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-outline-primary w-100">Request Clarification</button>
+                        </div>
+                    </form>
+                </div>
+            {% else %}
+                <!-- No forms: explains why, so the status rules are visible on the page (employee view, or a quote past review) -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Status</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- One short line (employees already see the read-only banner at the top of every staff page) -->
+                        <p class="text-muted-lukelli mb-0">Only the owner can approve a quote or ask for more
+                            information.
+                            After that, the status updates on its own when the customer accepts, declines, or pays the
+                            deposit.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Link back to the full quote list -->
+    <p class="mt-4 mb-0"><a href="{{ url_for('adminQuotes') }}">&larr; Back to Quote Dashboard</a></p>
+{% endblock %}

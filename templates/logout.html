@@ -1,0 +1,49 @@
+{% extends "base/customer-side_base.html" %}
+{# Sign Out Summary (logout.html): the one shared sign-out page for customers, the owner, and employees; applies the DRY principle
+   by extending the customer-side base template (customer-side_base.html), which supplies the shared head, navigation,
+   main container, footer, and chatbot; this file only fills in the sign-out page's own blocks
+   (tab title, cream page background, no hero banner, and the sign-out card), laid out the same way as the sign-in page #}
+
+{# Incorporates a Block Placeholder Value for this page's Tab Title #}
+{% block page_title %}Lukelli | Signed Out{% endblock %}
+
+{# Body classes: cream page background on the whole page (set in style.css under .section-cream;
+   p-0 and rounded-0 remove the panel's padding and rounded corners) #}
+{% block body_class %}section-cream p-0 rounded-0{% endblock %}
+
+{# Hero Banner: left empty to remove the banner, so the sign-out card is the focus of the page #}
+{% block hero %}{% endblock %}
+
+
+{# Main container (supplied by the base template): Specific Page Content for the sign-out page #}
+{% block page_content %}
+    <!-- Sign-out section (the cream color comes from the page background) -->
+    <section class="py-4">
+        <!-- One centered column (10 of 12 columns wide on small screens, narrowing to 6 of 12 on large screens) -->
+        <div class="row justify-content-center">
+            <div class="col-sm-10 col-md-8 col-lg-6">
+
+                <!-- Sign-out card (white box set in style.css under .account-card; mx-auto centers it) -->
+                <div class="account-card mx-auto text-center">
+
+                    <!-- Company logo -->
+                    <div class="mb-4">
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Lukelli logo"
+                             class="site-logo">
+                    </div>
+
+                    <!-- Page heading and short description (the page's only h1, since this page has no hero banner) -->
+                    <h1 class="h2">You Have Successfully Signed Out</h1>
+                    <p class="text-muted-lukelli mb-4">Sign in anytime to access your account</p>
+
+                    <!-- Log in button (main action) and a link back home, wrapping on phones (gap-3 adds space between them) -->
+                    <div class="d-flex flex-wrap justify-content-center gap-3">
+                        <a href="{{ url_for('login') }}" class="btn btn-primary">Log In</a>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-primary">Back to Home</a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

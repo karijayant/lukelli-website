@@ -1,0 +1,24 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Page Not Found (404.html): applies the DRY principle by extending the customer-side base template (customer-side_base.html),
+     which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file only fills in
+     the page's own blocks (tab title, error banner, and the link back to the homepage) -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title -->
+{% block page_title %}Page Not Found | Lukelli{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Fills in the base template's heading and subtitle -->
+{% block page_head %}Page Not Found{% endblock %}
+{% block hero_subtitle %}The page you are looking for does not exist or has been moved.{% endblock %}
+
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Page Not Found page -->
+{% block page_content %}
+    <!-- Link back to the homepage -->
+    <div class="row">
+        <div class="col text-center">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Homepage</a>
+        </div>
+    </div>
+{% endblock %}

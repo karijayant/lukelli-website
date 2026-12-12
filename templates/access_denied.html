@@ -1,0 +1,31 @@
+{% extends "base/admin-side_base.html" if current_user.role in ['OWNER', 'EMPLOYEE'] else "base/customer-side_base.html" %}
+
+<!-- Access Denied Summary (access_denied.html): the page a logged-in user sees when they open a page their role is not allowed to use
+     (for example, an employee typing /pricing-rules, which only the owner can open, or an owner opening /checkout, which is for customers).
+     It has no route in app.py: authorize.py's role_required decorator and the checkout route show it with render_template('access_denied.html').
+     Owners and employees see it inside the admin layout (with the sidebar); customers see it inside the customer layout.
+     A route can pass message="..." to change the text; without one, the default message below is shown. -->
+
+{# Hero Banner: left empty so customers don't see the banner above the message (the admin base ignores this block) #}
+{% block hero %}{% endblock %}
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title -->
+{% block page_title %}Access Denied | Lukelli Staff{% endblock %}
+
+{% block page_content %}
+    <div class="mb-4">
+        <p class="eyebrow">Access Denied</p>
+        <h1>You don't have permission to view this page</h1>
+
+        <!-- The route can send its own message (checkout does); otherwise the default owner-only wording is shown -->
+        <p class="text-muted-lukelli">{{ message or ("This page is only available to the owner. You can still view quotes, orders, and inventory."
+           if current_user.role == 'EMPLOYEE' else "Your account doesn't have access to this page.") }}</p>
+
+        <!-- Back button: staff go to the Quote Dashboard, customers go to My Quotes (each one is a page that role can open) -->
+        {% if current_user.role in ['OWNER', 'EMPLOYEE'] %}
+            <a href="{{ url_for('adminQuotes') }}" class="btn btn-primary">Back to Quotes</a>
+        {% else %}
+            <a href="{{ url_for('quoteStatus') }}" class="btn btn-primary">Back to My Quotes</a>
+        {% endif %}
+    </div>
+{% endblock %}

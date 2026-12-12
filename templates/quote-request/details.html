@@ -1,0 +1,230 @@
+{% extends "base/customer-side_base.html" %}
+
+<!-- Wall Details Summary (quote-request/details.html): applies the DRY principle by extending the customer-side base template
+     (customer-side_base.html), which supplies the shared head, navigation, hero banner, main container, footer, and chatbot; this file
+     only fills in the second quote-request step's own blocks with page-specific information that is not standardized across the web
+     application (tab title, body class, gold Accent Walls link, hero content, and page content: progress steps, wall measurements,
+     installation address, customization notes, preliminary estimate, and step navigation)
+     Bootstrap and style.css tags below cover only elements unique to this page; shared elements are tagged in the base template -->
+
+<!-- Incorporates a Block Placeholder Value for this page's Tab Title (the text shown on the browser tab) -->
+{% block page_title %}Wall Details | Lukelli{% endblock %}
+
+<!-- Navigation Section: all navigation elements come from the customer-side base template; this block fills in the Accent Walls
+     dropdown's block with "active", a CSS class that style.css colors gold, so visitors can see they are in the Accent Walls section -->
+{% block accent_walls_active %}active{% endblock %}
+
+<!-- Hero Banner and Page Header Section (company background photo and height set in style.css under .hero-section)
+     Customized hero section: replaces the base template's whole hero_content block to add a small "Custom Accent Walls" label
+     above the step title (mb-2 spaces the label from the title; mb-0 removes the space below the subtitle)
+     Bootstrap: Spacing (mb-2, mb-0) | style.css: 12. Hero Banner (.hero-section h1 and p size, white text) -->
+{% block hero_content %}
+    <p class="mb-2">Custom Accent Walls</p>
+    <h1>Wall Details</h1>
+    <p class="mb-0">Your wall size and where it will be installed</p>
+{% endblock %}
+
+<!-- Main container (the page's only container; centers the content): Specific Page Content for the Wall Details page
+     Everything between page_content and the endblock is placed inside the base's <div class="container py-5"> -->
+{% block page_content %}
+    <!-- One full-width column (12 of 12 columns) on every screen size
+         Bootstrap: Grid (row, justify-content-center, col-lg-12) -->
+    <div class="row justify-content-center">
+        <div class="col-lg-12">
+            <!-- Quote Progress: shows all three steps and highlights Wall Details so the customer can see where
+                 they are in the quote request. aria-current also identifies the active step for assistive technology.
+                 Three equal columns (4 + 4 + 4 = 12); Wall Details is the current step, so it gets the walnut line
+                 Bootstrap: Grid (row, col-4) + Text (text-center) | style.css: 9. Progress Steps (.quote-progress-active, .quote-progress-pending) -->
+            <div class="row text-center mb-4">
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">1. Project Type</div>
+                </div>
+                <div class="col-4">
+                    <div class="quote-progress-active pt-2" aria-current="step">2. Wall Details</div>
+                </div>
+                <div class="col-4">
+                    <div class="quote-progress-pending pt-2">3. Review</div>
+                </div>
+            </div>
+
+            <!-- Selected Project: reminds the customer what they chose in Step 1 while they enter the wall details. -->
+            <section class="card p-4 mb-4" aria-labelledby="selected-project-heading">
+                <h2 id="selected-project-heading" class="h4">Your Project Selections</h2>
+                <div class="row g-3">
+                    <div class="col-md-4"><strong>Service type:</strong> {{ quote_request['service_type'] }}</div>
+                    <div class="col-md-4"><strong>Design:</strong> {{ quote_request['design_pattern'] }}</div>
+                    <div class="col-md-4"><strong>Material:</strong> {{ quote_request['material'] }}</div>
+                </div>
+                <p class="mb-0 mt-3"><a href="{{ url_for('quoteRequest') }}">Change these selections</a></p>
+            </section>
+
+            <!-- Project Details Form: collects the wall size, installation location, and optional notes. When the customer continues,
+                 the app saves these answers with the earlier choices for Review, without putting the address in the browser bar.
+                 Uneven columns: form sections on the left (7 of 12 columns) and the estimate panel on the right (5 of 12) on
+                 large screens, stacked on smaller screens; every form section is a white card with a heading, labels, and fields
+                 Bootstrap: Grid (row, g-4, col-lg-7, col-lg-5) + Cards (card) + Forms (form-label, form-control, form-text)
+                 style.css: 4. Forms (tan field borders, gold focus glow, walnut labels), 5. Cards (white box, tan border),
+                            15. Quote Request (.quote-form; its legend and radio button rules are used on Step 1, not this page) -->
+            <form action="{{ url_for('quoteDetails') }}" method="post" class="quote-form">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <!-- Wall Measurements: width accepts values from 1 to 60 feet, and height accepts values from 1 to
+                             20 feet. step="any" allows partial feet, required prevents either field from being left blank,
+                             and the help text explains each field's range.
+                             Two fields side by side on medium screens and up (6 + 6 = 12), stacked on phones
+                             Bootstrap: Grid (col-md-6) + Forms (form-text help text) -->
+                        <section class="card p-4 mb-4">
+                            <h2 class="h4">Wall Measurements</h2>
+                            <p>Enter your wall width and height in feet.</p>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="wall-width" class="form-label">Wall width (ft)</label>
+                                    <input type="number" id="wall-width" name="wall_width"
+                                           class="form-control" min="1" max="60" step="any"
+                                           aria-describedby="wall-width-help"
+                                           value="{{ form_values.get('wall_width', '') }}" required>
+                                    <div id="wall-width-help" class="form-text">Between 1 and 60 ft.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="wall-height" class="form-label">Wall height (ft)</label>
+                                    <input type="number" id="wall-height" name="wall_height"
+                                           class="form-control" min="1" max="20" step="any"
+                                           aria-describedby="wall-height-help"
+                                           value="{{ form_values.get('wall_height', '') }}" required>
+                                    <div id="wall-height-help" class="form-text">Between 1 and 20 ft.</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Installation Address: collects the location for the project. The ZIP field asks for five digits,
+                             and the address autocomplete values help the browser recognize each part of the address.
+                             Street address uses the full width (col-12); city, state, and ZIP sit two per row on small screens and up (col-sm-6)
+                             HTML: pattern="[0-9]{5}" and inputmode="numeric" are HTML attributes (browser validation, number keypad on phones) -->
+                        <section class="card p-4 mb-4">
+                            <h2 class="h4">Installation Address</h2>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="street-address" class="form-label">Street address</label>
+                                    <input type="text" id="street-address" name="street_address"
+                                           class="form-control" value="{{ form_values.get('street_address', '') }}"
+                                           required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="city" class="form-label">City</label>
+                                    <input type="text" id="city" name="city" class="form-control"
+                                           autocomplete="address-level2" value="{{ form_values.get('city', '') }}"
+                                           required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="state" class="form-label">State</label>
+                                    <!-- State uses a two-letter postal code; the pattern checks the letters and the length limit
+                                         prevents longer entries. -->
+                                    <input type="text" id="state" name="state" class="form-control"
+                                           pattern="[A-Za-z]{2}" maxlength="2" title="Two-letter state code, e.g. MD"
+                                           autocomplete="address-level1" value="{{ form_values.get('state', '') }}"
+                                           required>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="zip-code" class="form-label">ZIP code</label>
+                                    <input type="text" id="zip-code" name="zip_code" class="form-control"
+                                           autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}"
+                                           maxlength="5" aria-describedby="zip-code-help"
+                                           value="{{ form_values.get('zip_code', '') }}" required>
+                                    <div id="zip-code-help" class="form-text">Enter a five-digit ZIP code.</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Site Distance: Yes/No question that decides whether the Travel rule (x 1.08) is applied
+     to the preliminary estimate. The route in app.py reads the radio buttons named over_30_miles. -->
+                        <section class="card p-4 mb-4">
+                            <h2 class="h4">Installation Distance</h2>
+                            <fieldset>
+                                <legend class="form-label fs-6">Is the installation site more than 30 miles from
+                                    Bethesda,
+                                    MD?
+                                </legend>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="over_30_miles"
+                                           id="over-30-yes" value="Yes"
+                                            {{ 'checked' if form_values.get('over_30_miles') == 'Yes' else '' }}
+                                           required>
+                                    <label class="form-check-label" for="over-30-yes">Yes</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="over_30_miles"
+                                           id="over-30-no" value="No"
+                                            {{ 'checked' if form_values.get('over_30_miles') == 'No' else '' }}>
+                                    <label class="form-check-label" for="over-30-no">No</label>
+                                </div>
+                                <div class="form-text">Sites more than 30 miles away include an 8% travel charge.</div>
+                            </fieldset>
+                        </section>
+
+                        <!-- Customization Notes: optional so customers can continue without entering special instructions.
+                             rows="4" sets the text box's starting height (HTML attribute) -->
+                        <section class="card p-4 mb-4">
+                            <h2 class="h4">Customization Notes</h2>
+                            <label for="customization-notes" class="form-label">Notes (optional)</label>
+                            <textarea id="customization-notes" name="customization_notes"
+                                      class="form-control"
+                                      rows="4">{{ form_values.get('customization_notes', '') }}</textarea>
+                        </section>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <!-- Design Preview and Estimate Guidance: shows the photo for the design selected in Step 1.
+                             If that design has no photo, the page shows a general Lukelli project photo instead.
+                             The text explains that the preliminary estimate will appear on the Review page after
+                             the customer enters wall measurements. This panel does not calculate an estimate.
+                             HTML: <figure> and <figcaption> keep the photo and its label together
+                             Bootstrap: Cards (card) + Images (img-fluid) + Sizing (w-100) + Spacing (p-4)
+                             style.css: Text (.text-muted-lukelli) -->
+                        <section class="card mb-4" aria-labelledby="estimate-heading">
+                            <!-- Design example: the photo of the design the customer chose on Step 1 (design_photo from the
+                                 quoteDetails route); a design without its own photo yet shows a general Lukelli example instead -->
+                            <figure class="mb-0">
+                                {% if design_photo %}
+                                    <img src="{{ design_photo }}" class="img-fluid w-100"
+                                         alt="Example of a {{ design_pattern }} accent wall">
+                                    <figcaption class="px-4 pt-3 small text-muted-lukelli">{{ design_pattern }} design
+                                        example
+                                    </figcaption>
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='images/projects/waveform-home-office.jpg') }}"
+                                         class="img-fluid w-100" alt="Example of a Lukelli accent wall">
+                                    <figcaption class="px-4 pt-3 small text-muted-lukelli">Example of a Lukelli accent
+                                        wall
+                                    </figcaption>
+                                {% endif %}
+                            </figure>
+                            <div class="p-4">
+                                <h2 id="estimate-heading" class="h4">Preliminary Estimate</h2>
+                                <!-- The estimate is worked out on the next step (Review) once the wall size is saved,
+                                     so this just tells the customer where to find it -->
+                                <p class="mb-0">You'll see your preliminary estimate on the next step. Lukelli reviews
+                                    it
+                                    before giving you a final quote.</p>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Step Navigation: Back returns to the first quote step; Next remembers these details and opens the Review page.
+                     Step count on the left (4 of 12 columns) and buttons on the right (8 of 12) on small screens and up;
+                     text-sm-end lines the buttons up on the right, and me-2 spaces Back from Next
+                     Bootstrap: Grid (row, col-sm-4, col-sm-8) + Text (text-sm-end) + Buttons (btn-outline-primary, btn-primary)
+                     style.css: 3. Buttons (walnut outline for Back, walnut fill for Next) -->
+                <div class="row align-items-center g-3">
+                    <div class="col-sm-4">
+                        <p class="mb-0">Step 2 of 3</p>
+                    </div>
+                    <div class="col-sm-8 text-sm-end">
+                        <a href="{{ url_for('quoteRequest') }}" class="btn btn-outline-primary me-2">Back</a>
+                        <button type="submit" class="btn btn-primary">Next: Review</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

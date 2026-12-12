@@ -1,0 +1,113 @@
+/* ---------- Ask Lukelli Button ---------- */
+
+/* Floating chatbot button: gold pill with a white edge and shadow so it stands out on light and dark backgrounds
+   (z-index keeps it on top of the page; Bootstrap classes in the HTML pin it to the bottom-right corner) */
+.btn.chat-button {
+    background-color: var(--lukelli-gold);
+    border: 2px solid var(--lukelli-white);
+    color: var(--lukelli-dark);
+    border-radius: 30px;
+    padding: 10px 22px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(46, 32, 23, 0.35);
+    z-index: 1030;
+}
+
+/* Chatbot button when hovered, selected with the Tab key, or clicked: walnut with white text */
+.btn.chat-button:hover,
+.btn.chat-button:focus-visible,
+.btn.chat-button:active {
+    background-color: var(--lukelli-brown);
+    border-color: var(--lukelli-white);
+    color: var(--lukelli-white);
+}
+
+/* Gold ring around the chatbot button when selected with the Tab key */
+.btn.chat-button:focus-visible {
+    box-shadow: 0 0 0 0.25rem rgba(185, 141, 85, 0.5);
+}
+
+/* Chat panel body (customer-side_base.html): cream background, like the site's cream panels */
+.chat-body {
+    background-color: var(--lukelli-cream);
+}
+
+/* Conversation area: fills the panel and scrolls on its own when the chat gets long, with space between messages */
+.chat-log {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+}
+
+.chat-bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    line-height: 1.45;
+    word-wrap: break-word;
+}
+
+/* Lukelli's messages: white box with a tan border on the left side of the panel (same look as the site's cards) */
+.chat-bubble.chat-bot {
+    align-self: flex-start;
+    background-color: var(--lukelli-white);
+    border: 1px solid var(--lukelli-border);
+    color: var(--lukelli-text);
+}
+
+/* Customer's messages: walnut box with white text on the right side of the panel (same color as the primary buttons) */
+.chat-bubble.chat-user {
+    align-self: flex-end;
+    background-color: var(--lukelli-brown);
+    color: var(--lukelli-white);
+}
+
+/* "You" and "Lukelli Assistant" names above each message: small gold capitals, same style as the .eyebrow labels on cards */
+.chat-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--lukelli-gold);
+    margin-bottom: 2px;
+}
+
+/* "You" name on the walnut box: light tan instead of gold so it stays readable */
+.chat-bubble.chat-user .chat-label {
+    color: var(--lukelli-light);
+}
+
+/* Product and page links inside Lukelli's answers: slate blue like other links on the site, bold so they stand out */
+.chat-bubble.chat-bot a {
+    color: var(--lukelli-blue);
+    font-weight: 600;
+}
+
+/* "Typing..." message while Lukelli is answering: muted gray italics */
+.chat-bubble.chat-typing {
+    color: var(--lukelli-muted);
+    font-style: italic;
+}
+
+/* Clear chat and End chat: small muted links instead of full buttons, so Send stays the main action */
+.chat-controls .btn-link {
+    color: var(--lukelli-muted);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+/* Clear chat and End chat when hovered or selected with the Tab key: walnut and underlined */
+.chat-controls .btn-link:hover,
+.chat-controls .btn-link:focus-visible {
+    color: var(--lukelli-brown);
+    text-decoration: underline;
+}
+
+/* AI reminder under the question box: small muted text */
+.chat-note {
+    color: var(--lukelli-muted);
+    font-size: 0.75rem;
+}
